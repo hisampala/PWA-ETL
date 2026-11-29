@@ -26,7 +26,7 @@
 | F3 | บอกว่า DMA ไหนควรส่งทีมสำรวจก่อน พร้อมประเมินผลตอบแทน | `mart.leakage_candidates` |
 | F4 | บอกว่าเครื่องสูบตัวไหนควรซ่อมก่อน | `mart.maintenance_priority` |
 | F5 | ตรวจคุณภาพน้ำเทียบเกณฑ์ที่บังคับใช้ | `mart.water_quality_daily` + `dw.ref_quality_limit` |
-| F6 | ให้คนแก้ข้อมูลหลักได้เอง โดยมีร่องรอยว่าใครแก้อะไร | Node-RED form + `ops.manual_master_entry` |
+| F6 | ให้คนแก้ข้อมูลหลักได้เอง โดยมีร่องรอยว่าใครแก้อะไร | Node-RED ฟอร์ม + `ops.manual_master_entry` |
 | F7 | บอกได้ว่าตัวเลขแต่ละตัวเชื่อถือได้แค่ไหน | `dq_score` ต่อแถว + `mart.dq_daily` |
 | F8 | ย้อนประมวลผลใหม่ได้เมื่อพบว่ากฎคำนวณผิด | `raw` เก็บ payload เดิม + ทุก job idempotent |
 
@@ -106,9 +106,9 @@
 งานที่เป็นการรวมหรือ window function อยู่ใน SQL
 → [ADR 0002](../planning/adr/0002-python-owns-transform.md)
 
-### 3.3 ข้อมูลหลักที่คนกรอกไปทาง append-only log
+### 3.3 ข้อมูลหลักที่ผู้กรอกไปทาง append-only log
 
-**ปัญหา** ค่าที่คนกรอกต้องชนะ feed แต่ feed ส่งมาใหม่ทุกนาที
+**ปัญหา** ค่าที่ผู้กรอกต้องชนะ feed แต่ feed ส่งมาใหม่ทุกนาที
 
 **ทางเลือกที่พิจารณา**
 

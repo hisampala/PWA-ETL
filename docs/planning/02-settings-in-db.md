@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS ops.setting (
     min_value    DOUBLE PRECISION,
     max_value    DOUBLE PRECISION,
     description  TEXT        NOT NULL,
-    affects      TEXT,                   -- บอกว่าแก้แล้วกระทบอะไร ให้คนกรอกเห็นก่อนแก้
+    affects      TEXT,                   -- บอกว่าแก้แล้วกระทบอะไร ให้ผู้กรอกเห็นก่อนแก้
     updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_by   TEXT,
     CONSTRAINT setting_type_chk CHECK (value_type IN ('float','int','bool','text'))

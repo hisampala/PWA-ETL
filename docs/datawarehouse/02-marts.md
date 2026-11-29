@@ -32,7 +32,7 @@
 | `energy_performance_daily` | 1 วัน × 1 เครื่องสูบ | `build_core_marts` | 04 asset & energy |
 | `alarm_pareto` | 1 หน้าต่างเวลา × 1 เขต × 1 รหัส alarm | `build_core_marts` | 04 asset & energy |
 | `reliability_monthly` | 1 เดือน × 1 เครื่องสูบ | `build_core_marts` | 04 asset & energy |
-| `customer_meter_insight` | 1 มาตรผู้ใช้ (สถานะล่าสุด) | `build_core_marts` | 02 NRW water balance |
+| `customer_meter_insight` | 1 มาตรวัดน้ำผู้ใช้ (สถานะล่าสุด) | `build_core_marts` | 02 NRW water balance |
 | `leakage_candidates` | 1 DMA (สถานะล่าสุด) | `build_leakage_candidates` | 02 NRW water balance |
 | `maintenance_priority` | 1 เครื่องสูบ (สถานะล่าสุด) | `build_maintenance_priority` | 04 asset & energy |
 | `dq_daily` | 1 วัน (ทั้งระบบ) | `run_quality_checks` (สร้างใหม่ทุก 900 วินาที) | 05 pipeline & DQ |
@@ -65,7 +65,7 @@
 ยกเว้นตอนระบบเพิ่งเริ่มรันและยังไม่มีชั่วโมงที่จบเลย job จะยอมใช้ชั่วโมงปัจจุบัน
 เพื่อไม่ให้ dashboard ว่างในชั่วโมงแรก
 
-## 2. `service_level_daily` — ระดับบริการที่ผู้ใช้รู้สึกได้
+## 2. `service_level_daily` — ระดับบริการที่ผู้ใช้น้ำรู้สึกได้
 
 | คอลัมน์ | ความหมาย |
 |---|---|
@@ -162,7 +162,7 @@ grain เป็นเดือน job คำนวณย้อนหลัง 3 
 `mttr_hours` คำนวณจากเวลาที่ alarm ค้าง ซึ่ง **รวมเวลารออะไหล่และรอทีมด้วย**
 ไม่ใช่เวลาซ่อมสุทธิ
 
-## 8. `customer_meter_insight` — ความผิดปกติฝั่งผู้ใช้
+## 8. `customer_meter_insight` — ความผิดปกติฝั่งผู้ใช้น้ำ
 
 ใช้ข้อมูล AMI รายชั่วโมงย้อนหลัง 7 วัน
 
@@ -248,7 +248,7 @@ grain คือ 1 วันทั้งระบบ ไม่แยกตาม 
 | `v_pipeline_health` | สุขภาพ pipeline ตอนนี้ | 05 |
 | `v_etl_job_status` | job แต่ละตัวรันครั้งล่าสุดเมื่อไร ผลเป็นอะไร | 05 |
 | `v_dma_admin` / `v_service_area_admin` | ข้อมูลหลักสำหรับหน้าฟอร์ม Node-RED | — |
-| `v_manual_master_log` / `v_manual_master_override` | ประวัติและค่าที่คนกรอกทับไว้ | — |
+| `v_manual_master_log` / `v_manual_master_override` | ประวัติและค่าที่ผู้กรอกทับไว้ | — |
 
 `v_*_trend_*` อ่านจาก continuous aggregate ไม่ใช่จาก fact ดิบ
 จึงเร็วพอสำหรับกราฟที่รีเฟรชทุก 5 วินาที ดู [04-timescale-retention.md](04-timescale-retention.md)

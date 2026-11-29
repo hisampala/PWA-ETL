@@ -5,7 +5,7 @@
 | ชั้น | หน้าที่ | เขียนโดย | อ่านโดย | schema-on |
 |---|---|---|---|---|
 | `raw` | รับข้อมูลตามดิบ ไม่ตัดสินอะไร | Node-RED | job `stage_*` | read |
-| `stg` | แปลงชนิด ตัดซ้ำ ติด flag คุณภาพ | job `stage_*` | job `load_*` | write |
+| `stg` | แปลงชนิด ตัดข้อมูลซ้ำ ติด flag คุณภาพ | job `stage_*` | job `load_*` | write |
 | `dw` | ความจริงที่เป็นกลาง star schema | job `load_*` | job `build_*`, Grafana (ผ่าน view) | write |
 | `mart` | ตอบคำถามเฉพาะเรื่อง | job `build_*` | Grafana, Node-RED | write |
 | `ops` | ควบคุมและสังเกตการณ์ pipeline | ทุก job | job ทุกตัว, dashboard 05 | write |
@@ -43,12 +43,12 @@ payload    JSONB         -- ทั้งก้อน ไม่แกะ
 | `raw.dma_billing` | ปริมาณน้ำจำหน่าย | 30 วัน | — |
 | `raw.work_order` | ใบสั่งงานซ่อม | 30 วัน | — |
 | `raw.asset_master` | ข้อมูลหลักจากระบบทะเบียน (ไม่ใช่ hypertable) | — | — |
-| `raw.manual_master` | คำขอแก้ข้อมูลหลักที่คนกรอก | — | — |
+| `raw.manual_master` | คำขอแก้ข้อมูลหลักที่ผู้กรอก | — | — |
 
 `raw.asset_master` ไม่เป็น hypertable เพราะเป็น feed ที่เปลี่ยนช้า
 และ simulator ส่งเฉพาะเมื่อเนื้อหาเปลี่ยน ปกติจึงมีไม่กี่แถว
 
-`raw.manual_master` เป็น append-only log ที่คนกรอกผ่านฟอร์ม ไม่ใช่ข้อมูลวัด
+`raw.manual_master` เป็น append-only log ที่ผู้กรอกผ่านฟอร์ม ไม่ใช่ข้อมูลวัด
 รายละเอียดอยู่ใน [ADR 0003](../planning/adr/0003-master-data-via-log.md)
 
 ### payload ที่ parse ไม่ได้ ก็เก็บ
@@ -80,7 +80,7 @@ is_valid     BOOLEAN       -- ค่าวัดหลักเหลือร�
 loaded_at    TIMESTAMPTZ   -- ใช้เป็น watermark ของ job ชั้นถัดไป
 ```
 
-ตัดซ้ำด้วย primary key `(msg_id, event_ts)` และ `ON CONFLICT DO NOTHING`
+ตัดข้อมูลซ้ำด้วย primary key `(msg_id, event_ts)` และ `ON CONFLICT DO NOTHING`
 gateway ที่ส่งข้อความเดิมซ้ำจึงไม่ทำให้มีแถวซ้ำ
 
 **ทำไม watermark ของชั้นถัดไปใช้ `loaded_at` ไม่ใช่ `event_ts`**
@@ -149,7 +149,7 @@ star schema รายละเอียดอยู่ใน [../datawarehouse/0
 | `dw.v_asset_lookup` | map รหัสสินทรัพย์ทุกชนิดกลับไปหา DMA และเขตจ่ายน้ำ |
 
 `v_asset_lookup` มีอยู่เพราะ alarm เกิดได้กับห้าชนิดสินทรัพย์
-(เครื่องสูบ, DMA, ถังเก็บน้ำ, จุดเก็บตัวอย่าง, มาตรผู้ใช้) ที่มีรหัสคนละรูปแบบ
+(เครื่องสูบ, DMA, ถังเก็บน้ำ, จุดเก็บตัวอย่าง, มาตรวัดน้ำผู้ใช้) ที่มีรหัสคนละรูปแบบ
 แต่ต้อง map กลับไปหา DMA เดียวกัน ถ้าไม่มี view นี้ job ที่สร้าง fact
 ต้องเขียน `CASE` ซ้ำกันสามที่
 
@@ -229,7 +229,7 @@ view กลุ่มนี้คำนวณใหม่ทุกครั้ง
 | `v_pipeline_health` | จำนวนแถวแต่ละชั้น backlog ความหน่วง |
 | `v_etl_job_status` | สถานะล่าสุดของทุก job |
 | `v_service_area_admin` / `v_dma_admin` | สำหรับฟอร์มข้อมูลหลัก พร้อมจำนวนของที่อ้างอิงถึง |
-| `v_manual_master_log` / `v_manual_master_override` | ประวัติและรายการที่คนกรอกยึดค่าไว้ |
+| `v_manual_master_log` / `v_manual_master_override` | ประวัติและรายการที่ผู้กรอกยึดค่าไว้ |
 
 `v_dma_live` และ `v_pump_live` ใช้ `LEFT JOIN LATERAL ... ORDER BY event_ts DESC LIMIT 1`
 เริ่มจาก dimension ไม่ใช่จาก fact เพื่อให้สินทรัพย์ที่ **ไม่ส่งข้อมูล** ยังปรากฏ

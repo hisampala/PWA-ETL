@@ -119,7 +119,7 @@ WHO เผยแพร่เป็น PDF ฟรี และแยกดาว�
 
 | สถานะ | เอกสาร | ใช้ตรวจอะไร |
 |---|---|---|
-| 🤖 🔒 | [**ISO 10816-7:2009** — เครื่องสูบแบบ rotodynamic](https://www.iso.org/standard/41726.html) | **นี่คือมาตรฐานที่ตรงกับเครื่องสูบน้ำที่สุด** ใช้กับเครื่องกำลังเกิน 1 kW |
+| 🤖 🔒 | [**ISO 10816-7:2009** — เครื่องสูบแบบ rotodynamic](https://www.iso.org/standard/41726.html) | **นี่คือมาตรฐานที่ตรงกับเครื่องสูบที่สุด** ใช้กับเครื่องกำลังเกิน 1 kW |
 | 🤖 🔒 | [ISO 20816-3:2022 — เครื่องจักรอุตสาหกรรม](https://www.iso.org/standard/78311.html) | ฉบับที่แทน ISO 10816-3 **แต่ไม่ครอบคลุมเครื่องสูบที่ใบพัดติดกับเพลามอเตอร์โดยตรง** |
 | ✅ | [BSI — หน้าข้อมูลมาตรฐานเครื่องสูบ](https://knowledge.bsigroup.com/products/mechanical-vibration-evaluation-of-machine-vibration-by-measurements-on-non-rotating-parts-rotodynamic-pumps-for-industrial-applications-including-measurements-on-rotating-shafts) | ดูขอบเขตและสารบัญของมาตรฐานก่อนตัดสินใจซื้อ |
 | ✅ | [สรุปโซนความรุนแรงตาม ISO 20816](https://www.fabrico.io/blog/iso-20816-vibration-severity-zones/) | อธิบายโซน A/B/C/D แบบอ่านง่าย |
@@ -129,7 +129,7 @@ WHO เผยแพร่เป็น PDF ฟรี และแยกดาว�
 
 เรื่องนี้สำคัญกว่าตัวเลข
 
-**มาตรฐานที่ควรใช้กับเครื่องสูบน้ำคือ ISO 10816-7 ไม่ใช่ ISO 20816-3**
+**มาตรฐานที่ควรใช้กับเครื่องสูบคือ ISO 10816-7 ไม่ใช่ ISO 20816-3**
 เพราะ ISO 20816-3 ระบุชัดว่า**ไม่ครอบคลุม**เครื่องสูบแบบ rotodynamic
 ที่ใบพัดติดตั้งบนเพลามอเตอร์โดยตรง และให้ไปใช้ ISO 10816-7 แทน
 

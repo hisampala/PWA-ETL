@@ -52,7 +52,7 @@
 |---|---|---|
 | [0001](adr/0001-raw-landing-zone.md) | ชั้นรับข้อมูลดิบแยกจากการแปลงข้อมูล | Node-RED เขียน `raw` ตามดิบ ไม่ transform |
 | [0002](adr/0002-python-owns-transform.md) | Python เป็นเจ้าของการแปลงข้อมูลทั้งหมด | กฎธุรกิจอยู่ที่เดียว ไม่กระจายไปในหน้าจอ |
-| [0003](adr/0003-master-data-via-log.md) | ข้อมูลหลักที่คนกรอกผ่าน append-only log | ได้ audit trail และ replay ได้ |
+| [0003](adr/0003-master-data-via-log.md) | ข้อมูลหลักที่ผู้กรอกผ่าน append-only log | ได้ audit trail และ replay ได้ |
 | [0004](adr/0004-batch-ingest.md) | รวมข้อความเป็น batch ก่อนเขียน | 250 คำสั่ง/วินาที เหลือไม่ถึง 10 |
 | [0005](adr/0005-what-must-not-be-configurable.md) | อะไรห้ามเปิดให้ปรับจากหน้าจอ | ค่าตามมาตรฐานและค่าคงที่ฟิสิกส์ |
 
