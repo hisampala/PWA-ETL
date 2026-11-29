@@ -5,8 +5,8 @@
 แล้วบันทึกผลลง ops.dq_result + mart.dq_daily เพื่อให้ dashboard เห็นสุขภาพ pipeline
 
 ของระบบประปามี check ที่ domain อื่นไม่มี และสำคัญที่สุดคือ **water balance ต้องปิดได้**
-ถ้าน้ำที่ขายได้มากกว่าน้ำที่เข้าโซน แปลว่าข้อมูลผิด ไม่ใช่ว่าการประปาทำกำไรจากอากาศ
-check ตัวนั้นจับได้ทั้งมาตรหลักเสีย ข้อมูล billing ซ้ำ และการ map โซนผิด
+ถ้าน้ำจำหน่ายมากกว่าน้ำที่เข้า DMA แปลว่าข้อมูลผิด ไม่ใช่ว่าการประปาทำกำไรจากอากาศ
+check ตัวนั้นจับได้ทั้งมาตรวัดน้ำเข้า DMA เสีย ข้อมูล billing ซ้ำ และการ map DMA ผิด
 """
 
 from __future__ import annotations
@@ -78,7 +78,7 @@ CHECKS: list[Check] = [
          WHERE event_ts > now() - {WINDOW}
         """,
     ),
-    # --- validity: แถวที่ validator ตีตกทั้งแถว ---
+    # --- validity: แถวที่ validator ปฏิเสธทั้งแถว ---
     Check(
         name="pump_rows_valid",
         layer="stg",
@@ -136,7 +136,7 @@ CHECKS: list[Check] = [
         warn_ratio=0.05,
         critical_ratio=0.20,
     ),
-    # --- timeliness: อุปกรณ์และโซนที่เงียบไป ---
+    # --- timeliness: อุปกรณ์และ DMA ที่เงียบไป ---
     Check(
         name="pump_reporting_coverage",
         layer="dw",
@@ -228,8 +228,8 @@ CHECKS: list[Check] = [
         critical_ratio=0.10,
     ),
     # --- consistency: water balance ต้องปิดได้ ---
-    # น้ำที่ขายได้มากกว่าน้ำที่เข้าโซน เป็นไปไม่ได้ทางกายภาพ
-    # และ NRW เกิน 80% ก็สูงเกินกว่าที่โซนจริงจะเป็นได้ ทั้งสองกรณีคือข้อมูลผิด
+    # น้ำจำหน่ายมากกว่าน้ำที่เข้า DMA เป็นไปไม่ได้ทางกายภาพ
+    # และ NRW เกิน 80% ก็สูงเกินกว่าที่ DMA จริงจะเป็นได้ ทั้งสองกรณีคือข้อมูลผิด
     Check(
         name="water_balance_closure",
         layer="dw",
@@ -275,8 +275,8 @@ CHECKS: list[Check] = [
          WHERE event_ts > now() - {WINDOW}
         """,
     ),
-    # --- consistency: ผลรวม flow ของเครื่องสูบควรใกล้เคียงมาตรหลักของโซน ---
-    # ต่างกันเกิน 15% แปลว่ามาตรหลักคลาด หรือมีการจ่ายน้ำเข้าโซนจากทางอื่นที่ไม่ได้วัด
+    # --- consistency: ผลรวม flow ของเครื่องสูบควรใกล้เคียงมาตรวัดน้ำเข้า DMA ---
+    # ต่างกันเกิน 15% แปลว่ามาตรวัดน้ำเข้า DMA คลาด หรือมีการจ่ายน้ำเข้า DMA จากทางอื่นที่ไม่ได้วัด
     Check(
         name="pump_vs_bulk_meter_agreement",
         layer="dw",

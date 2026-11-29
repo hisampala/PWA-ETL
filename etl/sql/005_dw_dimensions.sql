@@ -1,7 +1,7 @@
 -- 005: dimension มาตรฐานของระบบประปา
 --
 -- ลำดับชั้นสินทรัพย์: เขตจ่ายน้ำ (service area) → DMA → สถานีสูบจ่าย → เครื่องสูบ
--- DMA = District Metered Area พื้นที่จ่ายน้ำที่ปิดล้อมและมีมาตรวัดน้ำหลักที่ทางเข้า
+-- DMA = District Metered Area พื้นที่จ่ายน้ำที่ปิดล้อมและมีมาตรวัดน้ำที่ทางเข้า
 -- เป็นหน่วยพื้นฐานที่ใช้คิด water balance และหาน้ำสูญเสียของการประปาทั่วโลก
 
 CREATE TABLE IF NOT EXISTS dw.dim_service_area (
@@ -92,7 +92,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS dim_device_current_uq
     ON dw.dim_device (device_code) WHERE is_current;
 CREATE INDEX IF NOT EXISTS dim_device_code_idx ON dw.dim_device (device_code, valid_from DESC);
 
--- มาตรน้ำผู้ใช้ ขนาดมาตรสำคัญเพราะมาตรเล็กที่ไหลช้าจะอ่านค่าได้ต่ำกว่าจริง (apparent loss)
+-- มาตรวัดน้ำผู้ใช้ ขนาดมาตรสำคัญเพราะมาตรเล็กที่ไหลช้าจะอ่านค่าได้ต่ำกว่าจริง (apparent loss)
 CREATE TABLE IF NOT EXISTS dw.dim_customer_meter (
     meter_sk        SERIAL      PRIMARY KEY,
     meter_code      TEXT        NOT NULL UNIQUE,

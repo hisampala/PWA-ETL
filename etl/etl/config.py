@@ -131,9 +131,9 @@ class Settings:
     run_migrations: bool = _bool("RUN_MIGRATIONS", True)
     batch_size: int = _int("ETL_BATCH_SIZE", 5_000)
     # orchestrator: "apscheduler" (ค่าเริ่มต้น) หรือ "prefect"
-    # ทั้งสองทางใช้ job ชุดเดียวกันและคาบเดียวกัน ต่างกันแค่ตัวสั่งงานและหน้าจอ
+    # ทั้งสองทางใช้ job ชุดเดียวกันและคาบเดียวกัน ต่างกันแค่ตัวจัดตารางงานและหน้าจอ
     orchestrator: str = os.environ.get("ORCHESTRATOR", "apscheduler")
-    # จำนวน flow run ที่ Prefect รันพร้อมกันได้ เครื่อง 2 vCPU อิ่มตัวที่ 2.07 core
+    # จำนวน flow run ที่ Prefect รันพร้อมกันได้ เครื่อง 2 vCPU ใช้งานเต็มกำลังที่ 2.07 core
     # จึงต้องกั้น ไม่งั้น flow run ที่ค้างคิวจะยิง DB พร้อมกันทั้งหมด
     prefect_run_limit: int = _int("PREFECT_RUN_LIMIT", 4)
 

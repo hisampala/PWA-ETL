@@ -25,7 +25,7 @@ const CFG = {
   intervalMs: int(process.env.INTERVAL_MS, 2000),
   reservoirIntervalMs: int(process.env.RESERVOIR_INTERVAL_MS, 10000),
   qualityIntervalMs: int(process.env.QUALITY_INTERVAL_MS, 60000),
-  // รอบการอ่านมาตรน้ำผู้ใช้ ของจริงคือรายชั่วโมง ย่อลงเพื่อให้เห็นข้อมูลเร็วตอน demo
+  // รอบการอ่านมาตรวัดน้ำผู้ใช้ ของจริงคือรายชั่วโมง ย่อลงเพื่อให้เห็นข้อมูลเร็วตอน demo
   amiIntervalMs: int(process.env.AMI_INTERVAL_MS, 120000),
   billingIntervalMs: int(process.env.BILLING_INTERVAL_MS, 120000),
   assetRepublishMs: int(process.env.ASSET_REPUBLISH_MS, 60000),
@@ -206,7 +206,7 @@ function stageStation(group, commandM3h) {
  *
  * ลำดับสำคัญ: DMA คำนวณความต้องการใช้น้ำและน้ำรั่วก่อน แล้วออกคำสั่งเดินเครื่องสูบ
  * เครื่องสูบตอบสนอง แล้ว DMA จึงปิดสมดุลมวลน้ำด้วย flow ที่ได้จริง
- * ลำดับนี้ทำให้แรงดันในโซนเป็นผลลัพธ์ของการควบคุมจริง ไม่ใช่ค่าที่สุ่มขึ้นมา
+ * ลำดับนี้ทำให้แรงดันใน DMA เป็นผลลัพธ์ของการควบคุมจริง ไม่ใช่ค่าที่สุ่มขึ้นมา
  */
 function tick() {
   const nowMs = Date.now();

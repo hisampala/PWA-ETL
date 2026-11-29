@@ -4,7 +4,7 @@
         "type": "tab",
         "label": "1 · MQTT Ingest → raw",
         "disabled": false,
-        "info": "# ชั้นรับข้อมูล (Landing Zone)\n\nNode-RED ทำหน้าที่เดียวคือ **รับจาก MQTT แล้วเขียนลง schema `raw` ตามดิบ**\nไม่ทำ transform ไม่ validate ไม่ join อะไรเลย\n\n## ทำไมต้อง batch\n\nที่ 100 DMA ระบบส่งข้อมูลประมาณ 250 ข้อความต่อวินาที\nถ้า `INSERT` ทีละแถว จะเป็น 250 round trip ต่อวินาที ซึ่ง Node-RED รับไม่ทัน\nและกลายเป็นคอขวดก่อนฐานข้อมูลเสียอีก\n\nทุกสายจึงรวมข้อความด้วย node `join` แล้วเขียนครั้งเดียวด้วย\n`unnest($1::text[], $2::text[])` — หนึ่ง round trip ต่อหนึ่ง batch\nผลคือจาก ~250 คำสั่งต่อวินาที เหลือไม่ถึง 10 คำสั่งต่อวินาที\n\n`join` ตั้งทั้งจำนวนและ timeout ไว้ ช่วงที่ข้อมูลเบาบางจึงไม่ค้างรอให้ครบจำนวน\n\n## การ map topic\n\n| topic | ตารางปลายทาง | ความหมาย |\n|---|---|---|\n| `scada/+/+/+/+/telemetry` | `raw.pump_telemetry` | เครื่องสูบในสถานีสูบจ่าย |\n| `scada/+/+/inlet/flow` | `raw.dma_flow` | มาตรวัดน้ำหลักและแรงดันที่ทางเข้า DMA |\n| `scada/+/+/+/level` | `raw.reservoir` | ระดับน้ำในถังเก็บน้ำใส |\n| `scada/+/+/+/event` | `raw.device_event` | เหตุการณ์และ alarm ทุกชนิดสินทรัพย์ |\n| `wq/+/+/+/sample` | `raw.water_quality` | คลอรีน ความขุ่น pH conductivity |\n| `ami/+/+/+/reading` | `raw.ami_reading` | มาตรน้ำผู้ใช้ |\n| `billing/+/+/consumption` | `raw.dma_billing` | ปริมาณน้ำที่ออกใบแจ้งหนี้ได้ |\n| `cmms/workorder` | `raw.work_order` | ใบสั่งงานซ่อมเครื่องและซ่อมท่อรั่ว |\n| `asset/master` | `raw.asset_master` | ข้อมูลหลัก (retain, ส่งเฉพาะเมื่อเปลี่ยน) |",
+        "info": "# ชั้นรับข้อมูล (Landing Zone)\n\nNode-RED ทำหน้าที่เดียวคือ **รับจาก MQTT แล้วเขียนลง schema `raw` ตามดิบ**\nไม่ทำ transform ไม่ validate ไม่ join อะไรเลย\n\n## ทำไมต้อง batch\n\nที่ 100 DMA ระบบส่งข้อมูลประมาณ 250 ข้อความต่อวินาที\nถ้า `INSERT` ทีละแถว จะเป็น 250 round trip ต่อวินาที ซึ่ง Node-RED รับไม่ทัน\nและกลายเป็นคอขวดก่อนฐานข้อมูลเสียอีก\n\nทุกสายจึงรวมข้อความด้วย node `join` แล้วเขียนครั้งเดียวด้วย\n`unnest($1::text[], $2::text[])` — หนึ่ง round trip ต่อหนึ่ง batch\nผลคือจาก ~250 คำสั่งต่อวินาที เหลือไม่ถึง 10 คำสั่งต่อวินาที\n\n`join` ตั้งทั้งจำนวนและ timeout ไว้ ช่วงที่ข้อมูลเบาบางจึงไม่ค้างรอให้ครบจำนวน\n\n## การ map topic\n\n| topic | ตารางปลายทาง | ความหมาย |\n|---|---|---|\n| `scada/+/+/+/+/telemetry` | `raw.pump_telemetry` | เครื่องสูบในสถานีสูบจ่าย |\n| `scada/+/+/inlet/flow` | `raw.dma_flow` | มาตรวัดน้ำและแรงดันที่ทางเข้า DMA |\n| `scada/+/+/+/level` | `raw.reservoir` | ระดับน้ำในถังเก็บน้ำใส |\n| `scada/+/+/+/event` | `raw.device_event` | เหตุการณ์และ alarm ทุกชนิดสินทรัพย์ |\n| `wq/+/+/+/sample` | `raw.water_quality` | คลอรีน ความขุ่น pH conductivity |\n| `ami/+/+/+/reading` | `raw.ami_reading` | มาตรวัดน้ำผู้ใช้ |\n| `billing/+/+/consumption` | `raw.dma_billing` | ปริมาณน้ำจำหน่าย |\n| `cmms/workorder` | `raw.work_order` | ใบสั่งงานซ่อมเครื่องและซ่อมท่อรั่ว |\n| `asset/master` | `raw.asset_master` | ข้อมูลหลัก (retain, ส่งเฉพาะเมื่อเปลี่ยน) |",
         "env": []
     },
     {
@@ -1309,7 +1309,7 @@
         "type": "tab",
         "label": "3 · Master Data Form",
         "disabled": false,
-        "info": "# form จัดการข้อมูลหลัก (เขตจ่ายน้ำ / DMA)\n\nform **ไม่เขียน `dw.dim_*` โดยตรง** แต่บันทึกคำขอลง `raw.manual_master`\nซึ่งเป็น append-only log แล้วให้ job `load_dimensions` ของ Python ETL\nเป็นคนตรวจกฎและนำไปใช้ (ดู `etl/etl/jobs/dimensions.py`)\n\nเหตุผล:\n\n1. ได้ audit trail ว่าใครแก้อะไรเมื่อไร ซึ่ง master data ต้องมี\n2. กฎความสัมพันธ์ของข้อมูลอยู่ที่เดียว ไม่กระจายไปอยู่ในหน้าจอ\n   เช่น ลบเขตที่ยังมี DMA อยู่ไม่ได้ / ลบ DMA ที่มีข้อมูลย้อนหลังแล้วไม่ได้\n3. replay ได้ ถ้ากฎเปลี่ยน ก็ประมวลผล log เดิมใหม่\n\nค่าที่กรอกมือจะ **ทับ** ค่าที่ feed `asset/master` ส่งมา\nเพราะคนกรอกมือมักกรอกเพื่อแก้สิ่งที่ feed ส่งมาผิด\n\nผลการนำไปใช้ปรากฏในตาราง 'ประวัติการบันทึก' ภายในประมาณ 30 วินาที\nสถานะ `PENDING` คือยังรอ ETL, `APPLIED` คือสำเร็จ, `REJECTED` คือขัดกฎ\nพร้อมเหตุผลที่อ่านรู้เรื่อง",
+        "info": "# form จัดการข้อมูลหลัก (เขตจ่ายน้ำ / DMA)\n\nform **ไม่เขียน `dw.dim_*` โดยตรง** แต่บันทึกคำขอลง `raw.manual_master`\nซึ่งเป็น append-only log แล้วให้ job `load_dimensions` ของ Python ETL\nเป็นคนตรวจกฎและนำไปใช้ (ดู `etl/etl/jobs/dimensions.py`)\n\nเหตุผล:\n\n1. ได้ audit trail ว่าใครแก้อะไรเมื่อไร ซึ่ง master data ต้องมี\n2. กฎความสัมพันธ์ของข้อมูลอยู่ที่เดียว ไม่กระจายไปอยู่ในหน้าจอ\n   เช่น ลบเขตที่ยังมี DMA อยู่ไม่ได้ / ลบ DMA ที่มีข้อมูลย้อนหลังแล้วไม่ได้\n3. replay ได้ ถ้ากฎเปลี่ยน ก็ประมวลผล log เดิมใหม่\n\nค่าที่กรอกมือจะ **ทับ** ค่าที่ feed `asset/master` ส่งมา\nเพราะผู้กรอกมือมักกรอกเพื่อแก้สิ่งที่ feed ส่งมาผิด\n\nผลการนำไปใช้ปรากฏในตาราง 'ประวัติการบันทึก' ภายในประมาณ 30 วินาที\nสถานะ `PENDING` คือยังรอ ETL, `APPLIED` คือสำเร็จ, `REJECTED` คือขัดกฎ\nพร้อมเหตุผลที่อ่านรู้เรื่อง",
         "env": []
     },
     {
@@ -1664,7 +1664,7 @@
                 "rows": null
             },
             {
-                "label": "ชื่อโซนจ่ายน้ำ",
+                "label": "ชื่อ DMA",
                 "key": "dma_name",
                 "type": "text",
                 "required": true,
@@ -1678,7 +1678,7 @@
                 "rows": null
             },
             {
-                "label": "ประเภทผู้ใช้ (RESIDENTIAL / DENSE_URBAN / COMMERCIAL / SUBURBAN)",
+                "label": "ประเภทผู้ใช้น้ำ (RESIDENTIAL / DENSE_URBAN / COMMERCIAL / SUBURBAN)",
                 "key": "customer_profile",
                 "type": "text",
                 "required": false,

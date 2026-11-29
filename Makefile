@@ -103,7 +103,7 @@ etl-job: ## รัน job เดียว เช่น make etl-job j=build_core
 parity: ## เทียบ pipeline แบบ pandas กับ quality.clean ว่าให้ผลตรงกัน
 	$(COMPOSE) exec etl python -m etl.parity $(args)
 
-prefect: ## เปิด Prefect UI แล้วสลับ ETL ไปใช้ Prefect เป็นตัวสั่งงาน
+prefect: ## เปิด Prefect UI แล้วสลับ ETL ไปใช้ Prefect เป็นตัวจัดตารางงาน
 	ORCHESTRATOR=prefect $(COMPOSE) --profile prefect up -d prefect-server etl
 	@echo "Prefect UI: http://localhost:4200 (เปลี่ยนพอร์ตด้วย PREFECT_PORT)"
 
@@ -158,14 +158,14 @@ status: ## สรุปสุขภาพ pipeline + สถานะ job
 	UNION ALL SELECT 'mart.leakage_candidates', count(*) FROM mart.leakage_candidates \
 	UNION ALL SELECT 'mart.maintenance_priority', count(*) FROM mart.maintenance_priority;"
 
-nrw: ## สรุปน้ำสูญเสียรายโซน (NRW / ILI / MNF)
+nrw: ## สรุปน้ำสูญเสียราย DMA (NRW / ILI / MNF)
 	@$(PSQL) -c "SELECT full_date, dma_code, round(system_input_m3::numeric,1) AS input_m3, \
 	round(billed_m3::numeric,1) AS billed_m3, round(nrw_pct::numeric,1) AS nrw_pct, nrw_target_pct, \
 	round(ili::numeric,2) AS ili, round(net_night_flow_m3h::numeric,2) AS night_leak_m3h, \
 	round(total_loss_cost_thb::numeric,0) AS loss_thb, performance_band \
 	FROM mart.nrw_daily ORDER BY full_date DESC, nrw_pct DESC LIMIT 12;"
 
-leaks: ## โซนที่ควรส่งทีมสำรวจหาท่อรั่วก่อน
+leaks: ## DMA ที่ควรส่งทีมสำรวจหาท่อรั่วก่อน
 	@$(PSQL) -c "SELECT dma_code, priority_band, priority_score, round(nrw_pct::numeric,1) AS nrw_pct, \
 	round(ili::numeric,2) AS ili, round(recoverable_m3_day::numeric,1) AS recoverable_m3_day, \
 	round(recoverable_thb_year::numeric,0) AS recoverable_thb_year, recommended_action \

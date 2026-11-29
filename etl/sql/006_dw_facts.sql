@@ -49,7 +49,7 @@ CREATE INDEX IF NOT EXISTS fact_pump_ts_idx      ON dw.fact_pump_telemetry (even
 CREATE INDEX IF NOT EXISTS fact_pump_alarm_idx   ON dw.fact_pump_telemetry (alarm_sk, event_ts DESC);
 CREATE INDEX IF NOT EXISTS fact_pump_anomaly_idx ON dw.fact_pump_telemetry (event_ts DESC) WHERE is_anomaly;
 
--- fact ระดับรายการของ DMA: น้ำเข้าโซนและแรงดันบริการ
+-- fact ระดับรายการของ DMA: น้ำเข้า DMA และแรงดันบริการ
 CREATE TABLE IF NOT EXISTS dw.fact_dma_flow (
     event_ts        TIMESTAMPTZ  NOT NULL,
     dma_sk          INTEGER      NOT NULL,
@@ -137,7 +137,7 @@ CREATE TABLE IF NOT EXISTS dw.fact_meter_reading_hourly (
     consumption_m3  DOUBLE PRECISION,
     flow_lph        DOUBLE PRECISION,
     battery_pct     DOUBLE PRECISION,
-    -- ความผิดปกติฝั่งผู้ใช้: ไหลต่อเนื่องคือสัญญาณท่อในบ้านรั่ว
+    -- ความผิดปกติฝั่งผู้ใช้น้ำ: ไหลต่อเนื่องคือสัญญาณท่อในบ้านรั่ว
     is_continuous_flow BOOLEAN   NOT NULL DEFAULT FALSE,
     is_zero_consumption BOOLEAN  NOT NULL DEFAULT FALSE,
     is_reverse_flow BOOLEAN      NOT NULL DEFAULT FALSE,
@@ -170,7 +170,7 @@ CREATE TABLE IF NOT EXISTS dw.fact_dma_hourly (
     min_pressure_bar DOUBLE PRECISION,
     pressure_ok_samples INTEGER   NOT NULL DEFAULT 0,
     pressure_samples INTEGER      NOT NULL DEFAULT 0,
-    -- พลังงานที่ใช้สูบน้ำเข้าโซนนี้
+    -- พลังงานที่ใช้สูบน้ำเข้า DMA นี้
     energy_kwh      DOUBLE PRECISION NOT NULL DEFAULT 0,
     -- จำนวนวินาทีที่ชั่วโมงนั้นมีข้อมูลจริง ใช้ปรับค่าให้เป็นอัตราต่อวันเต็ม
     -- ชั่วโมงที่ข้อมูลไม่ครบ (เช่นชั่วโมงปัจจุบัน หรือช่วงที่ขาดการสื่อสาร) จะได้ค่าน้อยกว่า 3600

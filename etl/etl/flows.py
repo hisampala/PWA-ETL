@@ -20,7 +20,7 @@ SUCCESS ทุกรอบ ไม่มีใครเห็นเพราะ�
 2. flow รวมชั้น (`flow_stage`, `flow_dw`, `flow_mart`, `flow_full`) แสดงลำดับที่
    ข้อมูลไหลและใช้รันทั้ง pipeline เรียงลำดับ เช่น ตอน backfill หรือตรวจของใหม่
 3. `limit` ของ `serve` กั้นจำนวน flow run ที่รันพร้อมกัน เพราะเครื่องนี้มี 2 vCPU
-   และวัดแล้วว่าอิ่มตัว (2.07 core จาก 2 core เมื่อ 2026-11-29)
+   และวัดแล้วว่าใช้เต็มกำลัง (2.07 core จาก 2 core เมื่อ 2026-11-29)
 
 เลือก orchestrator ด้วย `ORCHESTRATOR=prefect` หรือ `apscheduler` (ค่าเริ่มต้น)
 """

@@ -36,7 +36,7 @@ class Pump {
     this.runtimeHours = hoursSince(spec.install_date) * 0.3; // สมมติ duty ประมาณ 30% ตั้งแต่ติดตั้ง
     this.startCount = Math.floor(this.runtimeHours / 90);
 
-    // การสึกหรอ 3 ส่วนแยกกัน ค่าเริ่มต้นคำนวณจากอายุเครื่อง ทำให้ปั๊มแต่ละตัวต่างกัน
+    // การสึกหรอ 3 ส่วนแยกกัน ค่าเริ่มต้นคำนวณจากอายุเครื่อง ทำให้เครื่องสูบแต่ละตัวต่างกัน
     const age = hoursSince(spec.install_date);
     this.wear = {
       bearing: clamp01((age * 0.3 * spec.wear_rate) / BEARING_LIFE_HOURS),
@@ -246,7 +246,7 @@ class Pump {
       head *= 0.6;
     }
 
-    // ซีลที่สึกทำให้ความดันด้านจ่ายรั่วหายไป
+    // ซีลที่สึกทำให้แรงดันด้านจ่ายรั่วหายไป
     head *= 1 - 0.12 * Math.max(0, this.wear.seal - 0.5);
 
     this.flowM3h = Math.max(0, flow * (1 + noise(this.rng, 0.012)));

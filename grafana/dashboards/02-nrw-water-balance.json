@@ -1,7 +1,7 @@
 {
   "uid": "water-nrw",
   "title": "02 · น้ำสูญเสียและ water balance (NRW)",
-  "description": "mart.nrw_daily คำนวณตามโครงสร้าง water balance ของ IWA รวมถึง UARL, ILI และ Minimum Night Flow ส่วนการจัดอันดับโซนที่ควรสำรวจคำนวณด้วย Python (etl/etl/jobs/insights.py)",
+  "description": "mart.nrw_daily คำนวณตามโครงสร้าง water balance ของ IWA รวมถึง UARL, ILI และ Minimum Night Flow ส่วนการจัดอันดับ DMA ที่ควรสำรวจคำนวณด้วย Python (etl/etl/jobs/insights.py)",
   "tags": [
     "water",
     "etl",
@@ -77,7 +77,7 @@
   "panels": [
     {
       "type": "gauge",
-      "title": "NRW วันนี้ (เฉลี่ยทุกโซน)",
+      "title": "NRW วันนี้ (เฉลี่ยทุก DMA)",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "timescaledb"
@@ -225,7 +225,7 @@
     },
     {
       "type": "stat",
-      "title": "น้ำรั่วจริงวันนี้",
+      "title": "น้ำสูญเสียทางกายภาพวันนี้",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "timescaledb"
@@ -501,7 +501,7 @@
     },
     {
       "type": "table",
-      "title": "water balance รายวันต่อโซน (ตามโครงสร้าง IWA)",
+      "title": "water balance รายวันต่อ DMA (ตามโครงสร้าง IWA)",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "timescaledb"
@@ -521,7 +521,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT full_date                                AS \"วันที่\",\n       dma_code                                  AS \"DMA\",\n       customer_profile                          AS \"ประเภทผู้ใช้\",\n       connection_count                          AS \"ผู้ใช้ (ราย)\",\n       round(system_input_m3::numeric, 1)        AS \"น้ำเข้าโซน m³\",\n       round(billed_m3::numeric, 1)              AS \"น้ำที่ขายได้ m³\",\n       round(unbilled_authorized_m3::numeric, 1) AS \"ใช้ถูกต้องแต่ไม่เก็บเงิน m³\",\n       round(apparent_loss_m3::numeric, 1)       AS \"สูญเสียเชิงพาณิชย์ m³\",\n       round(real_loss_m3::numeric, 1)           AS \"น้ำรั่วจริง m³\",\n       round(nrw_pct::numeric, 1)                AS \"NRW %\",\n       nrw_target_pct                            AS \"เป้า %\",\n       round(vs_target_pp::numeric, 1)           AS \"ห่างเป้า (pp)\",\n       round(ili::numeric, 2)                    AS \"ILI\",\n       round(real_loss_l_conn_day::numeric, 1)   AS \"ลิตร/ราย/วัน\",\n       round(real_loss_m3_km_day::numeric, 2)    AS \"m³/กม./วัน\",\n       round(mnf_m3h::numeric, 2)                AS \"MNF m³/h\",\n       round(net_night_flow_m3h::numeric, 2)     AS \"น้ำรั่วกลางคืน m³/h\",\n       round(specific_energy_kwh_m3::numeric, 3) AS \"kWh/m³\",\n       performance_band                          AS \"ระดับ\"\n  FROM mart.nrw_daily\n WHERE area_code IN ($area) AND dma_code IN ($dma)\n ORDER BY full_date DESC, nrw_pct DESC",
+          "rawSql": "SELECT full_date                                AS \"วันที่\",\n       dma_code                                  AS \"DMA\",\n       customer_profile                          AS \"ประเภทผู้ใช้น้ำ\",\n       connection_count                          AS \"ผู้ใช้ (ราย)\",\n       round(system_input_m3::numeric, 1)        AS \"น้ำเข้า DMA m³\",\n       round(billed_m3::numeric, 1)              AS \"น้ำจำหน่าย m³\",\n       round(unbilled_authorized_m3::numeric, 1) AS \"ใช้ถูกต้องแต่ไม่เก็บเงิน m³\",\n       round(apparent_loss_m3::numeric, 1)       AS \"น้ำสูญเสียทางธุรกิจ m³\",\n       round(real_loss_m3::numeric, 1)           AS \"น้ำสูญเสียทางกายภาพ m³\",\n       round(nrw_pct::numeric, 1)                AS \"NRW %\",\n       nrw_target_pct                            AS \"เป้า %\",\n       round(vs_target_pp::numeric, 1)           AS \"ห่างเป้า (pp)\",\n       round(ili::numeric, 2)                    AS \"ILI\",\n       round(real_loss_l_conn_day::numeric, 1)   AS \"ลิตร/ราย/วัน\",\n       round(real_loss_m3_km_day::numeric, 2)    AS \"m³/กม./วัน\",\n       round(mnf_m3h::numeric, 2)                AS \"MNF m³/h\",\n       round(net_night_flow_m3h::numeric, 2)     AS \"น้ำรั่วกลางคืน m³/h\",\n       round(specific_energy_kwh_m3::numeric, 3) AS \"kWh/m³\",\n       performance_band                          AS \"ระดับ\"\n  FROM mart.nrw_daily\n WHERE area_code IN ($area) AND dma_code IN ($dma)\n ORDER BY full_date DESC, nrw_pct DESC",
           "editorMode": "code",
           "sql": {
             "columns": [],
@@ -792,7 +792,7 @@
     },
     {
       "type": "barchart",
-      "title": "องค์ประกอบ water balance ของแต่ละโซน (วันนี้)",
+      "title": "องค์ประกอบ water balance ของแต่ละ DMA (วันนี้)",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "timescaledb"
@@ -812,7 +812,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT dma_code                        AS \"DMA\",\n       billed_m3                        AS \"น้ำที่ขายได้\",\n       unbilled_authorized_m3           AS \"ใช้ถูกต้องแต่ไม่เก็บเงิน\",\n       apparent_loss_m3                 AS \"สูญเสียเชิงพาณิชย์\",\n       real_loss_m3                     AS \"น้ำรั่วจริง\"\n  FROM mart.nrw_daily\n WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)\n ORDER BY dma_code",
+          "rawSql": "SELECT dma_code                        AS \"DMA\",\n       billed_m3                        AS \"น้ำจำหน่าย\",\n       unbilled_authorized_m3           AS \"ใช้ถูกต้องแต่ไม่เก็บเงิน\",\n       apparent_loss_m3                 AS \"น้ำสูญเสียทางธุรกิจ\",\n       real_loss_m3                     AS \"น้ำสูญเสียทางกายภาพ\"\n  FROM mart.nrw_daily\n WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)\n ORDER BY dma_code",
           "editorMode": "code",
           "sql": {
             "columns": [],
@@ -858,7 +858,7 @@
     },
     {
       "type": "timeseries",
-      "title": "แนวโน้ม NRW รายวันต่อโซน",
+      "title": "แนวโน้ม NRW รายวันต่อ DMA",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "timescaledb"
@@ -1014,7 +1014,7 @@
     },
     {
       "type": "table",
-      "title": "โซนที่ควรส่งทีมสำรวจหาท่อรั่วก่อน",
+      "title": "DMA ที่ควรส่งทีมสำรวจหาท่อรั่วก่อน",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "timescaledb"
@@ -1034,7 +1034,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT dma_code                                AS \"DMA\",\n       dma_name                                 AS \"ชื่อโซน\",\n       priority_band                            AS \"ความเร่งด่วน\",\n       round(priority_score::numeric, 1)        AS \"คะแนน\",\n       round(nrw_pct::numeric, 1)               AS \"NRW %\",\n       round(ili::numeric, 2)                   AS \"ILI\",\n       round(real_loss_m3_day::numeric, 1)      AS \"น้ำรั่ว m³/วัน\",\n       round(real_loss_l_conn_day::numeric, 1)  AS \"ลิตร/ราย/วัน\",\n       round(net_night_flow_m3h::numeric, 2)    AS \"น้ำรั่วกลางคืน m³/h\",\n       round(mnf_slope_m3h_day::numeric, 3)     AS \"แนวโน้ม/วัน\",\n       burst_suspected                          AS \"สงสัยท่อแตก\",\n       open_leak_wo_count                       AS \"ใบสั่งงานเปิด\",\n       days_since_last_repair                   AS \"วันจากการซ่อมล่าสุด\",\n       round(recoverable_m3_day::numeric, 1)    AS \"กู้คืนได้ m³/วัน\",\n       round(recoverable_thb_year::numeric, 0)  AS \"คุ้มค่า บาท/ปี\",\n       recommended_action                       AS \"ข้อเสนอแนะ\"\n  FROM mart.leakage_candidates\n WHERE area_code IN ($area) AND dma_code IN ($dma)\n ORDER BY priority_score DESC",
+          "rawSql": "SELECT dma_code                                AS \"DMA\",\n       dma_name                                 AS \"ชื่อ DMA\",\n       priority_band                            AS \"ความเร่งด่วน\",\n       round(priority_score::numeric, 1)        AS \"คะแนน\",\n       round(nrw_pct::numeric, 1)               AS \"NRW %\",\n       round(ili::numeric, 2)                   AS \"ILI\",\n       round(real_loss_m3_day::numeric, 1)      AS \"น้ำรั่ว m³/วัน\",\n       round(real_loss_l_conn_day::numeric, 1)  AS \"ลิตร/ราย/วัน\",\n       round(net_night_flow_m3h::numeric, 2)    AS \"น้ำรั่วกลางคืน m³/h\",\n       round(mnf_slope_m3h_day::numeric, 3)     AS \"แนวโน้ม/วัน\",\n       burst_suspected                          AS \"สงสัยท่อแตก\",\n       open_leak_wo_count                       AS \"ใบสั่งงานเปิด\",\n       days_since_last_repair                   AS \"วันจากการซ่อมล่าสุด\",\n       round(recoverable_m3_day::numeric, 1)    AS \"กู้คืนได้ m³/วัน\",\n       round(recoverable_thb_year::numeric, 0)  AS \"คุ้มค่า บาท/ปี\",\n       recommended_action                       AS \"ข้อเสนอแนะ\"\n  FROM mart.leakage_candidates\n WHERE area_code IN ($area) AND dma_code IN ($dma)\n ORDER BY priority_score DESC",
           "editorMode": "code",
           "sql": {
             "columns": [],

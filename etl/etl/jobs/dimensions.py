@@ -1,7 +1,7 @@
 """raw -> dw: dimension มาตรฐานของระบบประปา
 
 `dim_service_area`, `dim_dma`, `dim_station`, `dim_customer_meter` และ `dim_sample_point`
-เป็น SCD Type 1 (เขียนทับ) เพราะคุณสมบัติของโซนและมาตรเปลี่ยนไม่บ่อย
+เป็น SCD Type 1 (เขียนทับ) เพราะคุณสมบัติของ DMA และมาตรเปลี่ยนไม่บ่อย
 และเมื่อเปลี่ยนก็ถือว่าค่าใหม่ถูกต้องย้อนหลังด้วย
 
 `dim_device` (เครื่องสูบ) เป็น Type 2: เมื่อคุณสมบัติที่เราติดตามเปลี่ยน เช่น เปลี่ยนพิกัดเครื่อง
@@ -280,7 +280,7 @@ def load_dimensions() -> None:
         ctx.watermark_to = master["ingest_ts"]
         runlog.set_watermark(feed_job, master["ingest_ts"])
 
-        # ต้องรันหลัง feed เสมอ ค่าที่คนกรอกจึงทับค่าที่ feed ส่งมา
+        # ต้องรันหลัง feed เสมอ ค่าที่ผู้กรอกจึงทับค่าที่ feed ส่งมา
         apply_manual_master(ctx)
         reapply_manual_overrides(ctx)
 
@@ -340,7 +340,7 @@ def _register_unknown_devices(ctx) -> None:
 
 
 # ===========================================================================
-# ข้อมูลหลักที่คนกรอกเองผ่าน form ใน Node-RED
+# ข้อมูลหลักที่ผู้กรอกเองผ่าน form ใน Node-RED
 # ===========================================================================
 #
 # form เขียนคำขอลง raw.manual_master แล้วจบหน้าที่
@@ -348,8 +348,8 @@ def _register_unknown_devices(ctx) -> None:
 # ผลการนำไปใช้เขียนกลับไปที่ ops.manual_master_result ให้ form แสดงให้ผู้กรอกเห็น
 #
 # ลำดับสำคัญ: ต้องรันหลัง feed `asset/master` เสมอ
-# ค่าที่คนกรอกจึงทับค่าที่ feed ส่งมา ซึ่งเป็นพฤติกรรมที่ถูก
-# เพราะคนกรอกมือมักกรอกเพื่อ "แก้" สิ่งที่ feed ส่งมาผิด
+# ค่าที่ผู้กรอกจึงทับค่าที่ feed ส่งมา ซึ่งเป็นพฤติกรรมที่ถูก
+# เพราะผู้กรอกมือมักกรอกเพื่อ "แก้" สิ่งที่ feed ส่งมาผิด
 
 PENDING_MANUAL_SQL = """
 SELECT m.entry_id, m.entity, m.action, m.entity_code, m.payload, m.submitted_by
@@ -482,7 +482,7 @@ def _apply_dma_upsert(conn, code: str, payload: dict) -> str:
         raise ManualRejected("ต้องระบุรหัสเขตจ่ายน้ำที่ DMA นี้สังกัด")
 
     # DMA ต้องสังกัดเขตจ่ายน้ำที่มีอยู่จริง ไม่อย่างนั้น join หา surrogate key ไม่เจอ
-    # แล้วข้อมูลของโซนนี้จะหายจาก warehouse แบบเงียบ ๆ
+    # แล้วข้อมูลของ DMA นี้จะหายจาก warehouse แบบเงียบ ๆ
     if not conn.execute(
         "SELECT 1 FROM dw.dim_service_area WHERE area_code = %s", (params["area_code"],)
     ).fetchone():
@@ -491,7 +491,7 @@ def _apply_dma_upsert(conn, code: str, payload: dict) -> str:
     profile = params["customer_profile"]
     if profile and profile.upper() not in VALID_PROFILES:
         raise ManualRejected(
-            f"ประเภทผู้ใช้ต้องเป็นหนึ่งใน {', '.join(sorted(VALID_PROFILES))}"
+            f"ประเภทผู้ใช้น้ำต้องเป็นหนึ่งใน {', '.join(sorted(VALID_PROFILES))}"
         )
     params["customer_profile"] = profile.upper() if profile else None
 
@@ -586,7 +586,7 @@ def _apply_dma_delete(conn, code: str) -> str:
 
 
 def apply_manual_master(ctx) -> None:
-    """นำคำขอที่คนกรอกผ่าน form ไปใช้ ทีละรายการ
+    """นำคำขอที่ผู้กรอกผ่าน form ไปใช้ ทีละรายการ
 
     แต่ละรายการอยู่ใน transaction ของตัวเอง รายการที่ถูกปฏิเสธจึงไม่ทำให้
     รายการอื่นใน batch เดียวกันตกไปด้วย
@@ -665,7 +665,7 @@ OVERRIDE_SQL = "SELECT entity, entity_code, payload FROM mart.v_manual_master_ov
 
 
 def reapply_manual_overrides(ctx) -> None:
-    """นำค่าที่คนกรอกมือไปใช้ซ้ำทุกรอบ ทับค่าที่ feed asset/master ส่งมา
+    """นำค่าที่ผู้กรอกมือไปใช้ซ้ำทุกรอบ ทับค่าที่ feed asset/master ส่งมา
 
     จำเป็นต้องทำซ้ำ ไม่ใช่ทำครั้งเดียว เพราะ feed ส่งมาใหม่ทุกนาที
     ถ้านำไปใช้แค่ครั้งแรก ค่าที่คนแก้จะถูก feed เขียนทับคืนภายในไม่ถึงนาที

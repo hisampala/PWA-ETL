@@ -967,7 +967,7 @@
     },
     {
       "type": "table",
-      "title": "ระดับบริการรายวันต่อโซน",
+      "title": "ระดับบริการรายวันต่อ DMA",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "timescaledb"

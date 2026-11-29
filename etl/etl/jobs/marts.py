@@ -2,7 +2,7 @@
 
 mart ถูกสร้างทับใหม่ทั้งช่วงแบบ rolling window ไม่ใช่เขียนต่อท้าย
 ข้อมูลที่มาช้าและ dimension ที่ถูกแก้ไขจึงไปถึง dashboard เสมอ
-สำคัญมากกับงานประปา เพราะข้อมูล billing และข้อมูลมาตรผู้ใช้มาช้ากว่าข้อมูลมาตรหลักของโซน
+สำคัญมากกับงานประปา เพราะข้อมูล billing และข้อมูลมาตรวัดน้ำผู้ใช้มาช้ากว่าข้อมูลมาตรวัดน้ำเข้า DMA
 
 ไฟล์นี้เก็บ mart ที่รูปงานเป็นการ group ข้อมูล ส่วน mart ที่ต้องใช้แบบจำลอง
 (หาความชันของแนวโน้ม จัดลำดับความเสี่ยง ประเมินผลตอบแทน) อยู่ที่ `insights.py`
@@ -22,11 +22,11 @@ log = get_logger(__name__)
 # mart.nrw_daily — น้ำสูญเสียตามโครงสร้าง water balance ของ IWA
 # ---------------------------------------------------------------------------
 # สองตัวเลขที่ต้องแยกให้ชัด เพราะวิธีแก้ต่างกันคนละเรื่อง:
-#   apparent loss = น้ำที่ผู้ใช้ใช้จริงแต่เก็บเงินไม่ได้ (มาตรอ่านต่ำ, ใช้น้ำไม่ผ่านมาตร)
+#   น้ำสูญเสียทางธุรกิจ (apparent loss) = น้ำที่ผู้ใช้น้ำใช้จริงแต่เก็บเงินไม่ได้ (มาตรอ่านต่ำ, ใช้น้ำไม่ผ่านมาตร)
 #                   แก้ด้วยการเปลี่ยนมาตรและตรวจการลักใช้น้ำ
-#   real loss     = น้ำรั่วออกจากเส้นท่อจริง แก้ด้วยการซ่อมท่อและคุมแรงดัน
+#   น้ำสูญเสียทางกายภาพ     = น้ำรั่วออกจากเส้นท่อจริง แก้ด้วยการซ่อมท่อและคุมแรงดัน
 #
-# apparent loss ประเมินจากความคลาดเคลื่อนของมาตรที่บันทึกไว้ใน dim_customer_meter
+# น้ำสูญเสียทางธุรกิจ (apparent loss) ประเมินจากความคลาดเคลื่อนของมาตรที่บันทึกไว้ใน dim_customer_meter
 # ไม่ได้ใช้ตัวเลขสมมติ และบวกส่วนการใช้น้ำที่ไม่ได้รับอนุญาตตามอัตราที่ตั้งไว้
 NRW_DAILY_SQL = """
 WITH hourly AS (
@@ -34,7 +34,7 @@ WITH hourly AS (
            EXTRACT(HOUR FROM h.hour_ts AT TIME ZONE %(tz)s) AS local_hour
       FROM dw.fact_dma_hourly h
      WHERE h.hour_ts >= %(lo)s
-       -- ตัดชั่วโมงที่ยังไม่จบออก เพราะข้อมูล billing มาเป็นรอบและตามหลังข้อมูลมาตรหลัก
+       -- ตัดชั่วโมงที่ยังไม่จบออก เพราะข้อมูล billing มาเป็นรอบและตามหลังข้อมูลมาตรวัดน้ำเข้า DMA
        -- ถ้าเอาชั่วโมงปัจจุบันมาคิด NRW จะดูสูงเกินจริงตลอด
        -- (ถ้ายังไม่มีชั่วโมงที่จบเลย ตัวเรียกจะส่ง cutoff เป็นอนาคตเพื่อให้ demo เห็นตัวเลขได้)
        AND h.hour_ts < %(hour_cutoff)s
@@ -59,7 +59,7 @@ WITH hourly AS (
       FROM hourly h
      GROUP BY h.date_sk, h.dma_sk, h.area_sk
 ), meter_error AS (
-    -- ความคลาดเคลื่อนเฉลี่ยของมาตรในโซนนั้น ใช้ประเมิน apparent loss จากการวัด
+    -- ความคลาดเคลื่อนเฉลี่ยของมาตรใน DMA นั้น ใช้ประเมินน้ำสูญเสียทางธุรกิจ (apparent loss) จากการวัด
     SELECT m.dma_sk, avg(abs(m.accuracy_error_pct)) AS avg_abs_error_pct
       FROM dw.dim_customer_meter m
      WHERE m.is_active
@@ -82,7 +82,7 @@ WITH hourly AS (
     SELECT e.*,
            e.system_input_m3 - e.billed_m3 - e.unbilled_authorized_m3 AS water_loss_m3,
            e.system_input_m3 - e.billed_m3                            AS nrw_m3,
-           -- apparent loss = ส่วนที่มาตรอ่านต่ำกว่าจริง + ส่วนที่ใช้โดยไม่ได้รับอนุญาต
+           -- น้ำสูญเสียทางธุรกิจ (apparent loss) = ส่วนที่มาตรอ่านต่ำกว่าจริง + ส่วนที่ใช้โดยไม่ได้รับอนุญาต
            e.billed_m3 * (e.avg_abs_error_pct / 100.0)
              + e.system_input_m3 * %(unauthorized_pct)s / 100.0       AS apparent_loss_m3,
            e.connection_count * e.legit_night_use_l_conn_h / 1000.0   AS legit_night_use_m3h,
@@ -124,7 +124,7 @@ SELECT
     round(f.real_loss_m3::numeric, 2),
     round(f.nrw_m3::numeric, 2),
     round(f.nrw_pct::numeric, 2),
-    -- ตัวชี้วัดที่เทียบระหว่างโซนได้ ต้องปรับให้เป็นวันเต็มก่อน
+    -- ตัวชี้วัดที่เทียบระหว่าง DMA ได้ ต้องปรับให้เป็นวันเต็มก่อน
     -- ไม่อย่างนั้นวันที่ข้อมูลยังไม่ครบ 24 ชั่วโมงจะดูดีเกินจริง
     round((f.real_loss_m3 * 1000.0 * f.day_scale
            / NULLIF(f.connection_count, 0))::numeric, 2),
@@ -518,9 +518,9 @@ UPDATE mart.device_health_daily m
 ENERGY_PERFORMANCE_SQL = """
 -- รวมตาม device_code ด้วยเหตุผลเดียวกับ DEVICE_HEALTH_SQL
 -- (dim_device เป็น SCD Type 2 ดูคำอธิบายที่ DEVICE_HEALTH_SQL)
--- ไม่รวม dma_sk ไว้ใน GROUP BY เพราะถ้าอุปกรณ์ย้ายโซนกลางวัน
+-- ไม่รวม dma_sk ไว้ใน GROUP BY เพราะถ้าอุปกรณ์ย้าย DMA กลางวัน
 -- จะได้สองแถวต่อ (date_sk, device_code) อีกแบบหนึ่ง
--- โซนที่ใช้ปันพลังงานจึงเอาจากเวอร์ชันปัจจุบันของอุปกรณ์
+-- DMA ที่ใช้ปันพลังงานจึงเอาจากเวอร์ชันปัจจุบันของอุปกรณ์
 WITH device_daily AS (
     SELECT e.date_sk, dv.device_code,
            sum(e.energy_kwh)      AS energy_kwh,
@@ -557,7 +557,7 @@ SELECT
            * a.energy_tariff_thb_kwh)::numeric, 2),
     round(dd0.avg_efficiency_pct::numeric, 2),
     round((dd0.running_seconds / 3600.0)::numeric, 2),
-    -- ปันพลังงานของเครื่องนี้ด้วยสัดส่วนน้ำที่ขายได้ของโซนที่มันจ่ายเข้า
+    -- ปันพลังงานของเครื่องนี้ด้วยสัดส่วนน้ำจำหน่ายของ DMA ที่มันจ่ายเข้า
     round((dd0.energy_kwh / NULLIF(dd0.volume_m3, 0)
            * NULLIF(md.system_input_m3, 0) / NULLIF(md.billed_m3, 0))::numeric, 4),
     now()
@@ -840,7 +840,7 @@ def build_core_marts() -> None:
                     "mnf_start": settings.mnf_window_start_hour,
                     "mnf_end": settings.mnf_window_end_hour,
                     "night_day_factor": settings.night_day_factor,
-                    # สัดส่วนการใช้น้ำที่ไม่ได้รับอนุญาต ใช้ประเมิน apparent loss
+                    # สัดส่วนการใช้น้ำที่ไม่ได้รับอนุญาต ใช้ประเมินน้ำสูญเสียทางธุรกิจ (apparent loss)
                     "unauthorized_pct": 0.5,
                     "nrw_good": settings.nrw_good_pct,
                     "nrw_acceptable": settings.nrw_acceptable_pct,

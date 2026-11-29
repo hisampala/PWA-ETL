@@ -13,20 +13,20 @@ INSERT INTO dw.dim_alarm
 VALUES
     ('NONE',            'ไม่มี alarm',              'NONE',     'NONE',          'PUMP',   NULL,                     FALSE, FALSE, NULL),
     ('UNKNOWN',         'ไม่รู้จัก / ไม่มีรหัส',       'INFO',     'SENSOR',        'PUMP',   'ข้อมูลขาดช่วง',           FALSE, FALSE, 'ตรวจการ map ของ edge gateway'),
-    -- เครื่องสูบน้ำ
+    -- เครื่องสูบ
     ('OVER_TEMP',       'มอเตอร์ร้อนเกินกำหนด',      'CRITICAL', 'ELECTRICAL',    'PUMP',   'ฉนวนขดลวดเสื่อม',        TRUE,  TRUE,  'หยุดเครื่อง สลับไปเครื่องสำรอง ตรวจพัดลมระบายความร้อนและขดลวด'),
     ('OVER_CURRENT',    'กระแสมอเตอร์เกินกำหนด',     'CRITICAL', 'ELECTRICAL',    'PUMP',   'โรเตอร์ติดขัด / โหลดเกิน', TRUE,  TRUE,  'ตรวจสิ่งอุดตันที่ใบพัดและแรงดันไฟที่จ่ายเข้า'),
     ('HIGH_VIBRATION',  'ความสั่นสะเทือนสูง',        'WARNING',  'MECHANICAL',    'PUMP',   'แบริ่งเสีย หรือไม่สมดุล',  FALSE, FALSE, 'นัดวิเคราะห์การสั่น และตรวจการตั้งศูนย์เพลา'),
     ('BEARING_WEAR',    'ตรวจพบแบริ่งสึกหรอ',        'WARNING',  'MECHANICAL',    'PUMP',   'แบริ่งเสื่อมสภาพ',        FALSE, FALSE, 'วางแผนเปลี่ยนแบริ่งในรอบหยุดซ่อมถัดไป'),
     ('SEAL_LEAK',       'ซีลกลไกรั่ว',               'WARNING',  'MECHANICAL',    'PUMP',   'หน้าสัมผัสซีลสึก',        FALSE, FALSE, 'ตรวจซีล และวางแผนเปลี่ยน'),
-    ('CAVITATION',      'เกิดคาวิเทชัน',             'WARNING',  'HYDRAULIC',     'PUMP',   'NPSH เหลือน้อย',         FALSE, FALSE, 'ตรวจระดับน้ำในถังดูดและวาล์วด้านดูด ลดรอบปั๊ม'),
+    ('CAVITATION',      'เกิดคาวิเทชัน',             'WARNING',  'HYDRAULIC',     'PUMP',   'NPSH เหลือน้อย',         FALSE, FALSE, 'ตรวจระดับน้ำในถังดูดและวาล์วด้านดูด ลดรอบเครื่องสูบ'),
     ('LOW_SUCTION',     'แรงดันด้านดูดต่ำ',          'CRITICAL', 'HYDRAULIC',     'PUMP',   'น้ำด้านดูดไม่พอ',         TRUE,  TRUE,  'หยุดเครื่องก่อนซีลไหม้ ตรวจระดับน้ำในถังเก็บน้ำใส'),
     ('DRY_RUN',         'เดินเครื่องแบบไม่มีน้ำ',     'CRITICAL', 'HYDRAULIC',     'PUMP',   'ซีลไหม้',                TRUE,  TRUE,  'หยุดเครื่องทันที เติมน้ำด้านดูดให้กลับมาก่อนเดินใหม่'),
-    -- โซนจ่ายน้ำ (DMA)
-    ('LOW_ZONE_PRESSURE', 'แรงดันในโซนต่ำกว่าเกณฑ์',  'CRITICAL', 'HYDRAULIC',     'DMA',    'กำลังสูบไม่พอ / ท่อแตก',  FALSE, TRUE,  'ตรวจเครื่องสูบที่เดินอยู่ ตำแหน่งวาล์ว และหาท่อแตกในโซน'),
-    ('BURST_MAIN',      'สงสัยท่อเมนแตก',            'CRITICAL', 'LOSS',          'DMA',     'ท่อเมนแตก',              FALSE, TRUE,  'ส่งทีมสำรวจทันที น้ำเข้าโซนพุ่งขึ้นพร้อมแรงดันตก'),
+    -- DMA
+    ('LOW_ZONE_PRESSURE', 'แรงดันใน DMA ต่ำกว่าเกณฑ์',  'CRITICAL', 'HYDRAULIC',     'DMA',    'กำลังสูบไม่พอ / ท่อแตก',  FALSE, TRUE,  'ตรวจเครื่องสูบที่เดินอยู่ ตำแหน่งวาล์ว และหาท่อแตกใน DMA'),
+    ('BURST_MAIN',      'สงสัยท่อเมนแตก',            'CRITICAL', 'LOSS',          'DMA',     'ท่อเมนแตก',              FALSE, TRUE,  'ส่งทีมสำรวจทันที น้ำเข้า DMA พุ่งขึ้นพร้อมแรงดันตก'),
     ('HIGH_NIGHT_FLOW', 'น้ำไหลกลางคืนสูงผิดปกติ',    'WARNING',  'LOSS',          'DMA',     'น้ำรั่วในเครือข่าย',      FALSE, FALSE, 'ส่งทีมสำรวจหาจุดรั่วด้วย step test ในช่วงกลางคืน'),
-    ('NRW_ABOVE_TARGET', 'น้ำสูญเสียเกินเป้า',        'WARNING',  'LOSS',          'DMA',     'น้ำรั่วสะสม',            FALSE, FALSE, 'ทบทวน water balance ของโซน และจัดลำดับงานซ่อมท่อ'),
+    ('NRW_ABOVE_TARGET', 'น้ำสูญเสียเกินเป้า',        'WARNING',  'LOSS',          'DMA',     'น้ำรั่วสะสม',            FALSE, FALSE, 'ทบทวน water balance ของ DMA และจัดลำดับงานซ่อมท่อ'),
     -- ถังเก็บน้ำใส
     ('RESERVOIR_LOW',   'ระดับน้ำในถังต่ำ',          'CRITICAL', 'HYDRAULIC',     'RESERVOIR', 'น้ำเข้าไม่พอกับการใช้', FALSE, TRUE,  'เพิ่มการสูบน้ำเข้า หรือลดการจ่ายชั่วคราวก่อนน้ำหมดถัง'),
     ('RESERVOIR_HIGH',  'ระดับน้ำในถังสูงเกิน',       'WARNING',  'HYDRAULIC',     'RESERVOIR', 'น้ำล้นทิ้ง',           FALSE, FALSE, 'ลดการสูบน้ำเข้า ตรวจวาล์วและลูกลอย'),
@@ -36,7 +36,7 @@ VALUES
     ('HIGH_TURBIDITY',  'ความขุ่นสูงเกินเกณฑ์',       'CRITICAL', 'WATER_QUALITY', 'SAMPLE_POINT', 'ตะกอนหลุดในเส้นท่อ',  FALSE, TRUE,  'ระบายน้ำล้างเส้นท่อ และแจ้งผู้ใช้น้ำในพื้นที่'),
     ('PH_OUT_OF_RANGE', 'pH อยู่นอกช่วงที่ยอมรับ',    'WARNING',  'WATER_QUALITY', 'SAMPLE_POINT', 'การปรับ pH ผิดพลาด',  FALSE, FALSE, 'ตรวจระบบปรับ pH และคาลิเบรตเครื่องวัด'),
     ('HIGH_CONDUCTIVITY', 'ค่าการนำไฟฟ้าสูง',        'WARNING',  'WATER_QUALITY', 'SAMPLE_POINT', 'น้ำปนเปื้อน / น้ำเค็มรุก', FALSE, FALSE, 'เก็บตัวอย่างตรวจเพิ่ม และตรวจแหล่งน้ำดิบ'),
-    -- มาตรน้ำผู้ใช้
+    -- มาตรวัดน้ำผู้ใช้
     ('METER_CONTINUOUS_FLOW', 'มาตรมีน้ำไหลต่อเนื่อง', 'INFO',    'LOSS',          'METER',  'ท่อรั่วในบ้านผู้ใช้',     FALSE, FALSE, 'แจ้งผู้ใช้น้ำตรวจท่อและชักโครกในบ้าน'),
     ('METER_NO_FLOW',   'มาตรไม่มีน้ำไหลนานผิดปกติ',  'INFO',     'SENSOR',        'METER',  'มาตรค้าง / บ้านว่าง',     FALSE, FALSE, 'ตรวจสภาพมาตรหน้างาน และยืนยันสถานะผู้ใช้'),
     ('METER_REVERSE_FLOW', 'มาตรวัดน้ำไหลย้อน',      'WARNING',  'SENSOR',        'METER',  'ติดตั้งผิดทาง / แรงดันย้อน', FALSE, FALSE, 'ตรวจทิศทางการติดตั้งมาตรและเช็กวาล์วกันย้อน'),

@@ -317,12 +317,12 @@ SELECT sum(total_power_kw) AS v FROM mart.v_area_live_kpi WHERE area_code IN ($a
 SELECT sum(connections) AS v FROM mart.v_area_live_kpi WHERE area_code IN ($area)
 """, grid(21, 0, 3, 4), color_mode="value"),
 
-        table("สถานะโซนจ่ายน้ำแบบเรียลไทม์", """
+        table("สถานะ DMAแบบเรียลไทม์", """
 SELECT dma_code                              AS "DMA",
-       dma_name                               AS "ชื่อโซน",
+       dma_name                               AS "ชื่อ DMA",
        comm_state                             AS "การสื่อสาร",
        connection_count                       AS "ผู้ใช้น้ำ (ราย)",
-       round(inlet_flow_m3h::numeric, 1)      AS "น้ำเข้าโซน m³/h",
+       round(inlet_flow_m3h::numeric, 1)      AS "น้ำเข้า DMA m³/h",
        round(zone_pressure_bar::numeric, 2)   AS "แรงดัน bar",
        service_min_pressure_bar               AS "เกณฑ์ขั้นต่ำ bar",
        round(pressure_margin_bar::numeric, 2) AS "ส่วนเหลือ bar",
@@ -357,13 +357,13 @@ SELECT dma_code                              AS "DMA",
             color_override("ILI", ILI_STEPS, decimals=2),
         ]),
 
-        timeseries("น้ำเข้าโซนรายนาที", """
+        timeseries("น้ำเข้า DMA รายนาที", """
 SELECT event_ts AS time, dma_code AS metric, avg_flow_m3h AS value
   FROM mart.v_dma_trend_1m
  WHERE $__timeFilter(event_ts) AND area_code IN ($area) AND dma_code IN ($dma)
  ORDER BY 1
 """, grid(0, 11, 12, 8)),
-        timeseries("แรงดันในโซนรายนาที", """
+        timeseries("แรงดันใน DMA รายนาที", """
 SELECT event_ts AS time, dma_code AS metric, avg_pressure_bar AS value
   FROM mart.v_dma_trend_1m
  WHERE $__timeFilter(event_ts) AND area_code IN ($area) AND dma_code IN ($dma)
@@ -427,7 +427,7 @@ SELECT event_ts                                  AS "เวลา",
     return dashboard(
         "water-network-ops",
         "01 · ศูนย์ควบคุมเครือข่ายน้ำ (เรียลไทม์)",
-        "สถานะโซนจ่ายน้ำ แรงดันบริการ ระดับน้ำในถัง และคุณภาพน้ำแบบสด "
+        "สถานะ DMA แรงดันบริการ ระดับน้ำในถัง และคุณภาพน้ำแบบสด "
         "อ่านจาก mart.v_dma_live และ continuous aggregate รายนาที",
         panels, refresh="5s", time_from="now-30m",
         templating=[AREA_VAR, DMA_VAR],
@@ -438,7 +438,7 @@ SELECT event_ts                                  AS "เวลา",
 
 def nrw_dashboard():
     panels = [
-        gauge("NRW วันนี้ (เฉลี่ยทุกโซน)", """
+        gauge("NRW วันนี้ (เฉลี่ยทุก DMA)", """
 SELECT avg(nrw_pct) AS v FROM mart.nrw_daily
  WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)
 """, grid(0, 0, 4, 5), steps=NRW_STEPS, maximum=50),
@@ -446,7 +446,7 @@ SELECT avg(nrw_pct) AS v FROM mart.nrw_daily
 SELECT avg(ili) AS v FROM mart.nrw_daily
  WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)
 """, grid(4, 0, 4, 5), unit="none", steps=ILI_STEPS, maximum=12, decimals=2),
-        stat("น้ำรั่วจริงวันนี้", """
+        stat("น้ำสูญเสียทางกายภาพวันนี้", """
 SELECT sum(real_loss_m3) AS v FROM mart.nrw_daily
  WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)
 """, grid(8, 0, 4, 5), decimals=0, color_mode="value"),
@@ -469,16 +469,16 @@ SELECT sum(energy_lost_kwh) AS v FROM mart.nrw_daily
  WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)
 """, grid(20, 0, 4, 5), unit="kwatth", decimals=1, color_mode="value"),
 
-        table("water balance รายวันต่อโซน (ตามโครงสร้าง IWA)", """
+        table("water balance รายวันต่อ DMA (ตามโครงสร้าง IWA)", """
 SELECT full_date                                AS "วันที่",
        dma_code                                  AS "DMA",
-       customer_profile                          AS "ประเภทผู้ใช้",
+       customer_profile                          AS "ประเภทผู้ใช้น้ำ",
        connection_count                          AS "ผู้ใช้ (ราย)",
-       round(system_input_m3::numeric, 1)        AS "น้ำเข้าโซน m³",
-       round(billed_m3::numeric, 1)              AS "น้ำที่ขายได้ m³",
+       round(system_input_m3::numeric, 1)        AS "น้ำเข้า DMA m³",
+       round(billed_m3::numeric, 1)              AS "น้ำจำหน่าย m³",
        round(unbilled_authorized_m3::numeric, 1) AS "ใช้ถูกต้องแต่ไม่เก็บเงิน m³",
-       round(apparent_loss_m3::numeric, 1)       AS "สูญเสียเชิงพาณิชย์ m³",
-       round(real_loss_m3::numeric, 1)           AS "น้ำรั่วจริง m³",
+       round(apparent_loss_m3::numeric, 1)       AS "น้ำสูญเสียทางธุรกิจ m³",
+       round(real_loss_m3::numeric, 1)           AS "น้ำสูญเสียทางกายภาพ m³",
        round(nrw_pct::numeric, 1)                AS "NRW %",
        nrw_target_pct                            AS "เป้า %",
        round(vs_target_pp::numeric, 1)           AS "ห่างเป้า (pp)",
@@ -501,17 +501,17 @@ SELECT full_date                                AS "วันที่",
                                               {"color": "red", "value": 5}], decimals=1),
         ]),
 
-        barchart("องค์ประกอบ water balance ของแต่ละโซน (วันนี้)", """
+        barchart("องค์ประกอบ water balance ของแต่ละ DMA (วันนี้)", """
 SELECT dma_code                        AS "DMA",
-       billed_m3                        AS "น้ำที่ขายได้",
+       billed_m3                        AS "น้ำจำหน่าย",
        unbilled_authorized_m3           AS "ใช้ถูกต้องแต่ไม่เก็บเงิน",
-       apparent_loss_m3                 AS "สูญเสียเชิงพาณิชย์",
-       real_loss_m3                     AS "น้ำรั่วจริง"
+       apparent_loss_m3                 AS "น้ำสูญเสียทางธุรกิจ",
+       real_loss_m3                     AS "น้ำสูญเสียทางกายภาพ"
   FROM mart.nrw_daily
  WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)
  ORDER BY dma_code
 """, grid(0, 14, 12, 8), stack=True),
-        timeseries("แนวโน้ม NRW รายวันต่อโซน", """
+        timeseries("แนวโน้ม NRW รายวันต่อ DMA", """
 SELECT full_date::timestamptz AS time, dma_code AS metric, nrw_pct AS value
   FROM mart.nrw_daily
  WHERE $__timeFilter(full_date::timestamptz) AND area_code IN ($area) AND dma_code IN ($dma)
@@ -524,9 +524,9 @@ SELECT event_ts AS time, dma_code AS metric, net_night_flow_m3h AS value
  WHERE $__timeFilter(event_ts) AND area_code IN ($area) AND dma_code IN ($dma)
  ORDER BY 1
 """, grid(0, 22, 12, 8)),
-        table("โซนที่ควรส่งทีมสำรวจหาท่อรั่วก่อน", """
+        table("DMA ที่ควรส่งทีมสำรวจหาท่อรั่วก่อน", """
 SELECT dma_code                                AS "DMA",
-       dma_name                                 AS "ชื่อโซน",
+       dma_name                                 AS "ชื่อ DMA",
        priority_band                            AS "ความเร่งด่วน",
        round(priority_score::numeric, 1)        AS "คะแนน",
        round(nrw_pct::numeric, 1)               AS "NRW %",
@@ -587,7 +587,7 @@ SELECT meter_code                                      AS "มาตร",
         "water-nrw",
         "02 · น้ำสูญเสียและ water balance (NRW)",
         "mart.nrw_daily คำนวณตามโครงสร้าง water balance ของ IWA รวมถึง UARL, ILI "
-        "และ Minimum Night Flow ส่วนการจัดอันดับโซนที่ควรสำรวจคำนวณด้วย Python "
+        "และ Minimum Night Flow ส่วนการจัดอันดับ DMA ที่ควรสำรวจคำนวณด้วย Python "
         "(etl/etl/jobs/insights.py)",
         panels, refresh="1m", time_from="now-14d",
         tags=["water", "etl", "nrw"],
@@ -680,7 +680,7 @@ SELECT full_date                                 AS "วันที่",
             color_override("ผ่านรวม %", COMPLIANCE_STEPS, unit="percent", decimals=1),
         ]),
 
-        table("ระดับบริการรายวันต่อโซน", """
+        table("ระดับบริการรายวันต่อ DMA", """
 SELECT full_date                                      AS "วันที่",
        dma_code                                        AS "DMA",
        connection_count                                AS "ผู้ใช้ (ราย)",
@@ -852,7 +852,7 @@ SELECT full_date                                 AS "วันที่",
        round(volume_m3::numeric, 1)               AS "ปริมาณน้ำ m³",
        round(specific_energy_kwh_m3::numeric, 3)  AS "kWh/m³",
        benchmark_kwh_m3                           AS "เกณฑ์ kWh/m³",
-       round(kwh_per_billed_m3::numeric, 3)       AS "kWh ต่อน้ำที่ขายได้ 1 m³",
+       round(kwh_per_billed_m3::numeric, 3)       AS "kWh ต่อน้ำจำหน่าย 1 m³",
        round(excess_kwh::numeric, 1)              AS "kWh เกินเกณฑ์",
        round(excess_cost_thb::numeric, 0)         AS "ค่าไฟที่เสียเปล่า บาท",
        round(avg_efficiency_pct::numeric, 1)      AS "eff %",
@@ -864,7 +864,7 @@ SELECT full_date                                 AS "วันที่",
             color_override("kWh/m³", [{"color": "green", "value": None},
                                       {"color": "yellow", "value": 0.36},
                                       {"color": "red", "value": 0.45}], decimals=3),
-            color_override("kWh ต่อน้ำที่ขายได้ 1 m³", [{"color": "green", "value": None},
+            color_override("kWh ต่อน้ำจำหน่าย 1 m³", [{"color": "green", "value": None},
                                                          {"color": "yellow", "value": 0.42},
                                                          {"color": "red", "value": 0.55}], decimals=3),
         ]),
@@ -923,7 +923,7 @@ def pipeline_dq():
              grid(3, 0, 3, 4), color_mode="value"),
         stat("rows เข้า dw (5 นาที)", "SELECT rows_warehoused_5m AS n FROM mart.v_pipeline_health",
              grid(6, 0, 3, 4), color_mode="value"),
-        stat("rows ของโซนจ่ายน้ำ (5 นาที)", "SELECT dma_rows_5m AS n FROM mart.v_pipeline_health",
+        stat("rows ของ DMA (5 นาที)", "SELECT dma_rows_5m AS n FROM mart.v_pipeline_health",
              grid(9, 0, 3, 4), color_mode="value"),
         stat("raw ที่ยังรอประมวลผล", "SELECT raw_backlog_rows AS n FROM mart.v_pipeline_health",
              grid(12, 0, 3, 4), thresholds=[{"color": "green", "value": None},
@@ -934,7 +934,7 @@ def pipeline_dq():
              thresholds=[{"color": "green", "value": None},
                          {"color": "yellow", "value": 10},
                          {"color": "red", "value": 60}]),
-        stat("rows ที่ validator ตีตก", "SELECT invalid_rows_5m AS n FROM mart.v_pipeline_health",
+        stat("rows ที่ validator ปฏิเสธ", "SELECT invalid_rows_5m AS n FROM mart.v_pipeline_health",
              grid(18, 0, 3, 4), thresholds=[{"color": "green", "value": None},
                                             {"color": "yellow", "value": 1},
                                             {"color": "red", "value": 50}]),
@@ -967,7 +967,7 @@ SELECT job_name                                AS "job",
        duration_ms                              AS "ใช้เวลา (ms)",
        rows_read                                AS "อ่าน",
        rows_written                             AS "เขียน",
-       rows_rejected                            AS "ตีตก",
+       rows_rejected                            AS "ปฏิเสธ",
        round(seconds_since_start::numeric, 0)   AS "ผ่านมาแล้ว (s)",
        COALESCE(error_message, '-')             AS "ข้อผิดพลาด",
        metrics::text                            AS "metrics"
@@ -1016,11 +1016,11 @@ SELECT full_date AS "วันที่",
        rows_warehoused  AS "เข้า dw",
        invalid_rows     AS "ไม่ผ่าน",
        late_rows        AS "มาช้า",
-       rows_rejected    AS "ตีตก"
+       rows_rejected    AS "ปฏิเสธ"
   FROM mart.dq_daily
  ORDER BY full_date
 """, grid(0, 24, 12, 8)),
-        table("dead letter — ข้อมูลที่ยกขึ้นชั้นถัดไปไม่ได้", """
+        table("dead letter — ข้อมูลที่ส่งต่อไปชั้นถัดไปไม่ได้", """
 SELECT created_at    AS "เวลา",
        source_layer  AS "ชั้นต้นทาง",
        topic         AS "topic",
@@ -1035,7 +1035,7 @@ SELECT created_at    AS "เวลา",
         "water-pipeline-dq",
         "05 · สุขภาพ pipeline และคุณภาพข้อมูล",
         "ชั้น observability ของ ETL: ops.etl_run, ops.dq_result, ops.dead_letter และ mart.dq_daily "
-        "check ที่สำคัญที่สุดคือ water_balance_closure ซึ่งจับได้ว่าน้ำที่ขายได้มากกว่าน้ำที่เข้าโซน",
+        "check ที่สำคัญที่สุดคือ water_balance_closure ซึ่งจับได้ว่าน้ำจำหน่ายมากกว่าน้ำที่เข้า DMA",
         panels, refresh="10s", time_from="now-3h",
         tags=["water", "etl", "observability"],
     )

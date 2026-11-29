@@ -1,6 +1,6 @@
--- 004: ชั้นเตรียมข้อมูล แปลงชนิด ล้าง ตัดซ้ำ และติด flag คุณภาพ
+-- 004: ชั้นเตรียมข้อมูล แปลงชนิด ล้าง ตัดข้อมูลซ้ำ และติด flag คุณภาพ
 
--- เครื่องสูบน้ำในสถานีสูบจ่าย
+-- เครื่องสูบในสถานีสูบจ่าย
 CREATE TABLE IF NOT EXISTS stg.pump_telemetry (
     msg_id          UUID         NOT NULL,
     event_ts        TIMESTAMPTZ  NOT NULL,
@@ -37,7 +37,7 @@ CREATE INDEX IF NOT EXISTS stg_pump_device_idx  ON stg.pump_telemetry (device_co
 CREATE INDEX IF NOT EXISTS stg_pump_loaded_idx  ON stg.pump_telemetry (loaded_at DESC);
 CREATE INDEX IF NOT EXISTS stg_pump_invalid_idx ON stg.pump_telemetry (event_ts DESC) WHERE NOT is_valid;
 
--- มาตรวัดน้ำหลักที่ทางเข้า DMA + แรงดันในโซนจ่ายน้ำ
+-- มาตรวัดน้ำที่ทางเข้า DMA + แรงดันใน DMA
 CREATE TABLE IF NOT EXISTS stg.dma_flow (
     msg_id          UUID         NOT NULL,
     event_ts        TIMESTAMPTZ  NOT NULL,
@@ -115,7 +115,7 @@ SELECT create_hypertable('stg.water_quality', 'event_ts',
 CREATE INDEX IF NOT EXISTS stg_wq_point_idx  ON stg.water_quality (point_code, event_ts DESC);
 CREATE INDEX IF NOT EXISTS stg_wq_loaded_idx ON stg.water_quality (loaded_at DESC);
 
--- มาตรน้ำครัวเรือน อ่านอัตโนมัติรายชั่วโมง
+-- มาตรวัดน้ำครัวเรือน อ่านอัตโนมัติรายชั่วโมง
 CREATE TABLE IF NOT EXISTS stg.ami_reading (
     msg_id          UUID         NOT NULL,
     event_ts        TIMESTAMPTZ  NOT NULL,
@@ -142,7 +142,7 @@ SELECT create_hypertable('stg.ami_reading', 'event_ts',
 CREATE INDEX IF NOT EXISTS stg_ami_meter_idx  ON stg.ami_reading (meter_code, event_ts DESC);
 CREATE INDEX IF NOT EXISTS stg_ami_loaded_idx ON stg.ami_reading (loaded_at DESC);
 
--- ปริมาณน้ำที่ออกใบแจ้งหนี้ได้ รวมทั้ง DMA (มาจากระบบ billing ไม่ใช่จากมาตรทีละตัว)
+-- ปริมาณน้ำจำหน่าย รวมทั้ง DMA (มาจากระบบ billing ไม่ใช่จากมาตรทีละตัว)
 CREATE TABLE IF NOT EXISTS stg.dma_billing (
     billing_id      UUID         PRIMARY KEY,
     event_ts        TIMESTAMPTZ  NOT NULL,

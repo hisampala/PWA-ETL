@@ -1,7 +1,7 @@
 {
   "uid": "water-network-ops",
   "title": "01 · ศูนย์ควบคุมเครือข่ายน้ำ (เรียลไทม์)",
-  "description": "สถานะโซนจ่ายน้ำ แรงดันบริการ ระดับน้ำในถัง และคุณภาพน้ำแบบสด อ่านจาก mart.v_dma_live และ continuous aggregate รายนาที",
+  "description": "สถานะ DMA แรงดันบริการ ระดับน้ำในถัง และคุณภาพน้ำแบบสด อ่านจาก mart.v_dma_live และ continuous aggregate รายนาที",
   "tags": [
     "water",
     "etl"
@@ -624,7 +624,7 @@
     },
     {
       "type": "table",
-      "title": "สถานะโซนจ่ายน้ำแบบเรียลไทม์",
+      "title": "สถานะ DMAแบบเรียลไทม์",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "timescaledb"
@@ -644,7 +644,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT dma_code                              AS \"DMA\",\n       dma_name                               AS \"ชื่อโซน\",\n       comm_state                             AS \"การสื่อสาร\",\n       connection_count                       AS \"ผู้ใช้น้ำ (ราย)\",\n       round(inlet_flow_m3h::numeric, 1)      AS \"น้ำเข้าโซน m³/h\",\n       round(zone_pressure_bar::numeric, 2)   AS \"แรงดัน bar\",\n       service_min_pressure_bar               AS \"เกณฑ์ขั้นต่ำ bar\",\n       round(pressure_margin_bar::numeric, 2) AS \"ส่วนเหลือ bar\",\n       round(reservoir_pct_full::numeric, 0)  AS \"ถังน้ำ %\",\n       round(reservoir_hours_of_storage::numeric, 1) AS \"สำรองได้ (ชม.)\",\n       round(chlorine_mg_l::numeric, 2)       AS \"คลอรีน mg/L\",\n       round(turbidity_ntu::numeric, 2)       AS \"ความขุ่น NTU\",\n       round(ph::numeric, 2)                  AS \"pH\",\n       pumps_running || '/' || pumps_total    AS \"เครื่องสูบ\",\n       round(last_nrw_pct::numeric, 1)        AS \"NRW % (ล่าสุด)\",\n       round(last_ili::numeric, 2)            AS \"ILI\"\n  FROM mart.v_dma_live\n WHERE area_code IN ($area) AND dma_code IN ($dma)\n ORDER BY COALESCE(pressure_margin_bar, 99)",
+          "rawSql": "SELECT dma_code                              AS \"DMA\",\n       dma_name                               AS \"ชื่อ DMA\",\n       comm_state                             AS \"การสื่อสาร\",\n       connection_count                       AS \"ผู้ใช้น้ำ (ราย)\",\n       round(inlet_flow_m3h::numeric, 1)      AS \"น้ำเข้า DMA m³/h\",\n       round(zone_pressure_bar::numeric, 2)   AS \"แรงดัน bar\",\n       service_min_pressure_bar               AS \"เกณฑ์ขั้นต่ำ bar\",\n       round(pressure_margin_bar::numeric, 2) AS \"ส่วนเหลือ bar\",\n       round(reservoir_pct_full::numeric, 0)  AS \"ถังน้ำ %\",\n       round(reservoir_hours_of_storage::numeric, 1) AS \"สำรองได้ (ชม.)\",\n       round(chlorine_mg_l::numeric, 2)       AS \"คลอรีน mg/L\",\n       round(turbidity_ntu::numeric, 2)       AS \"ความขุ่น NTU\",\n       round(ph::numeric, 2)                  AS \"pH\",\n       pumps_running || '/' || pumps_total    AS \"เครื่องสูบ\",\n       round(last_nrw_pct::numeric, 1)        AS \"NRW % (ล่าสุด)\",\n       round(last_ili::numeric, 2)            AS \"ILI\"\n  FROM mart.v_dma_live\n WHERE area_code IN ($area) AND dma_code IN ($dma)\n ORDER BY COALESCE(pressure_margin_bar, 99)",
           "editorMode": "code",
           "sql": {
             "columns": [],
@@ -985,7 +985,7 @@
     },
     {
       "type": "timeseries",
-      "title": "น้ำเข้าโซนรายนาที",
+      "title": "น้ำเข้า DMA รายนาที",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "timescaledb"
@@ -1063,7 +1063,7 @@
     },
     {
       "type": "timeseries",
-      "title": "แรงดันในโซนรายนาที",
+      "title": "แรงดันใน DMA รายนาที",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "timescaledb"

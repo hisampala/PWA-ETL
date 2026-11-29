@@ -216,10 +216,10 @@ def load_fact_pump_telemetry() -> None:
 
 
 # ---------------------------------------------------------------------------
-# fact_dma_flow — น้ำเข้าโซนและแรงดันบริการ
+# fact_dma_flow — น้ำเข้า DMA และแรงดันบริการ
 # ---------------------------------------------------------------------------
 # การตรวจ FLOW_SURGE_3SIGMA ที่นี่คือกลไกจับท่อเมนแตกแบบอัตโนมัติ
-# ท่อแตกทำให้น้ำเข้าโซนพุ่งขึ้นผิดปกติพร้อมกับแรงดันที่ตกลง สองสัญญาณนี้เกิดคู่กันเสมอ
+# ท่อแตกทำให้น้ำเข้า DMA พุ่งขึ้นผิดปกติพร้อมกับแรงดันที่ตกลง สองสัญญาณนี้เกิดคู่กันเสมอ
 FACT_DMA_FLOW_SQL = """
 WITH new_rows AS (
     SELECT msg_id, event_ts, dma_code
@@ -713,7 +713,7 @@ UPDATE dw.fact_alarm_episode ep
 # อายุสูงสุด 1,286 นาที และ SAMPLE_POINT 19 ตัว อายุสูงสุด 1,170 นาที
 #
 # ผลเสียไม่ใช่แค่ตัวเลขค้าง: downtime_minutes ของ episode ที่เปิดอยู่คิดจาก
-# now() - started_at จึงโตขึ้นเองทุกวินาทีและทำให้ availability ของโซนเพี้ยน
+# now() - started_at จึงโตขึ้นเองทุกวินาทีและทำให้ availability ของ DMA เพี้ยน
 #
 # ใช้ stg.device_event เป็นตัวตัดสินว่า "ยังเตือนอยู่ไหม" แทนที่จะอ่าน alarm_sk
 # จากตาราง fact เพราะ fact_dma_flow กับ fact_water_quality ไม่มีคอลัมน์นั้น
@@ -828,8 +828,8 @@ ON CONFLICT (device_sk, hour_ts) DO UPDATE SET
 """
 
 # water balance รายชั่วโมงต่อ DMA
-#   ด้านน้ำเข้า   : ปริมาตรจากมาตรวัดน้ำหลักที่ทางเข้าโซน
-#   ด้านน้ำที่ขายได้: ปริมาณที่ระบบ billing รายงาน
+#   ด้านน้ำเข้า   : ปริมาตรจากมาตรวัดน้ำที่ทางเข้า DMA
+#   ด้านน้ำจำหน่าย: ปริมาณที่ระบบ billing รายงาน
 #   ส่วนต่าง      : น้ำสูญเสีย ซึ่งจะถูกแยกเป็น apparent/real ในชั้น mart
 DMA_HOURLY_SQL = """
 INSERT INTO dw.fact_dma_hourly (
@@ -949,7 +949,7 @@ def load_hourly_facts() -> None:
 
     เลือกสร้างทับทั้งช่วงแทนการเขียนต่อท้าย เพราะถ้าข้อมูลมาช้าแล้วตกลงในชั่วโมง
     ที่สรุปไปแล้ว ตัวเลขจะยังถูกต้อง สำคัญมากกับ water balance เพราะข้อมูล billing
-    และข้อมูลมาตรผู้ใช้มาช้ากว่าข้อมูลมาตรหลักของโซนเสมอ
+    และข้อมูลมาตรวัดน้ำผู้ใช้มาช้ากว่าข้อมูลมาตรวัดน้ำเข้า DMA เสมอ
     """
     job = "load_hourly_facts"
     with runlog.job_run(job) as ctx:
@@ -964,7 +964,7 @@ def load_hourly_facts() -> None:
 
         with db.transaction() as conn:
             energy = conn.execute(ENERGY_HOURLY_SQL, params).rowcount or 0
-            # ต้องรันหลัง energy เพราะ water balance ดึง energy_kwh ต่อโซนจากตารางนั้น
+            # ต้องรันหลัง energy เพราะ water balance ดึง energy_kwh ต่อ DMA จากตารางนั้น
             dma_rows = conn.execute(DMA_HOURLY_SQL, params).rowcount or 0
 
         ctx.add_metric("energy_rows", energy)

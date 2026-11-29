@@ -1,7 +1,7 @@
--- 013: ข้อมูลหลักที่คนกรอกเอง (manual master data)
+-- 013: ข้อมูลหลักที่ผู้กรอกเอง (manual master data)
 --
 -- เขตจ่ายน้ำและ DMA ส่วนใหญ่มาจาก feed `asset/master` ของระบบต้นทาง
--- แต่ของจริงมีกรณีที่ต้องกรอกมือ เช่น เปิดโซนใหม่ที่ยังไม่เข้าระบบทะเบียนสินทรัพย์
+-- แต่ของจริงมีกรณีที่ต้องกรอกมือ เช่น เปิด DMA ใหม่ที่ยังไม่เข้าระบบทะเบียนสินทรัพย์
 -- หรือแก้ค่าที่ feed ส่งมาผิด
 --
 -- ออกแบบเป็น **append-only event log** ไม่ใช่ตารางที่แก้ทับ เพราะ
@@ -40,7 +40,7 @@ CREATE INDEX IF NOT EXISTS manual_master_code_idx   ON raw.manual_master (entity
 
 -- ผลการนำแต่ละรายการไปใช้ เป็นช่องทางที่ ETL ตอบกลับไปให้ form แสดง
 -- การปฏิเสธไม่ใช่ error ของระบบ แต่เป็นคำตอบที่ผู้กรอกต้องเห็น
--- เช่น "ลบเขตนี้ไม่ได้ เพราะยังมี DMA อยู่ 2 โซน"
+-- เช่น "ลบเขตนี้ไม่ได้ เพราะยังมี DMA อยู่ 2 DMA"
 CREATE TABLE IF NOT EXISTS ops.manual_master_result (
     entry_id     BIGINT      PRIMARY KEY REFERENCES raw.manual_master(entry_id) ON DELETE CASCADE,
     applied_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS ops.manual_master_result (
 CREATE INDEX IF NOT EXISTS manual_master_result_applied_idx
     ON ops.manual_master_result (applied_at DESC);
 
--- เรกคอร์ดที่คนกรอกมือยึดไว้อยู่ตอนนี้
+-- เรกคอร์ดที่ผู้กรอกมือยึดไว้อยู่ตอนนี้
 -- ETL ใช้ view นี้นำค่าไปใช้ซ้ำทุกรอบ และ form ใช้แสดงว่าอันไหนถูกยึดไว้
 -- "ยึดอยู่" คือรายการที่ action ล่าสุดเป็น UPSERT ที่นำไปใช้สำเร็จ
 -- และยังไม่ถูก DELETE หรือ RELEASE ตามมาทีหลัง

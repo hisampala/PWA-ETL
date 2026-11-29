@@ -1,6 +1,6 @@
 -- 008: นโยบายอายุข้อมูล ชั้น raw ทิ้งได้ไม่เสียดาย แต่ warehouse ทิ้งไม่ได้
 --
--- ข้อมูลมาตรน้ำผู้ใช้และ water balance เก็บยาวกว่าชุดอื่น
+-- ข้อมูลมาตรวัดน้ำผู้ใช้และ water balance เก็บยาวกว่าชุดอื่น
 -- เพราะ NRW ต้องเทียบปีต่อปี และใบแจ้งหนี้ต้องย้อนตรวจได้
 
 SELECT add_retention_policy('raw.pump_telemetry', INTERVAL '7 days',  if_not_exists => TRUE);

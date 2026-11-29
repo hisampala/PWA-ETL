@@ -1,7 +1,7 @@
 {
   "uid": "water-pipeline-dq",
   "title": "05 · สุขภาพ pipeline และคุณภาพข้อมูล",
-  "description": "ชั้น observability ของ ETL: ops.etl_run, ops.dq_result, ops.dead_letter และ mart.dq_daily check ที่สำคัญที่สุดคือ water_balance_closure ซึ่งจับได้ว่าน้ำที่ขายได้มากกว่าน้ำที่เข้าโซน",
+  "description": "ชั้น observability ของ ETL: ops.etl_run, ops.dq_result, ops.dead_letter และ mart.dq_daily check ที่สำคัญที่สุดคือ water_balance_closure ซึ่งจับได้ว่าน้ำจำหน่ายมากกว่าน้ำที่เข้า DMA",
   "tags": [
     "water",
     "etl",
@@ -233,7 +233,7 @@
     },
     {
       "type": "stat",
-      "title": "rows ของโซนจ่ายน้ำ (5 นาที)",
+      "title": "rows ของ DMA (5 นาที)",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "timescaledb"
@@ -444,7 +444,7 @@
     },
     {
       "type": "stat",
-      "title": "rows ที่ validator ตีตก",
+      "title": "rows ที่ validator ปฏิเสธ",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "timescaledb"
@@ -766,7 +766,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT job_name                                AS \"job\",\n       status                                   AS \"สถานะ\",\n       started_at                               AS \"เริ่ม\",\n       duration_ms                              AS \"ใช้เวลา (ms)\",\n       rows_read                                AS \"อ่าน\",\n       rows_written                             AS \"เขียน\",\n       rows_rejected                            AS \"ตีตก\",\n       round(seconds_since_start::numeric, 0)   AS \"ผ่านมาแล้ว (s)\",\n       COALESCE(error_message, '-')             AS \"ข้อผิดพลาด\",\n       metrics::text                            AS \"metrics\"\n  FROM mart.v_etl_job_status\n ORDER BY job_name",
+          "rawSql": "SELECT job_name                                AS \"job\",\n       status                                   AS \"สถานะ\",\n       started_at                               AS \"เริ่ม\",\n       duration_ms                              AS \"ใช้เวลา (ms)\",\n       rows_read                                AS \"อ่าน\",\n       rows_written                             AS \"เขียน\",\n       rows_rejected                            AS \"ปฏิเสธ\",\n       round(seconds_since_start::numeric, 0)   AS \"ผ่านมาแล้ว (s)\",\n       COALESCE(error_message, '-')             AS \"ข้อผิดพลาด\",\n       metrics::text                            AS \"metrics\"\n  FROM mart.v_etl_job_status\n ORDER BY job_name",
           "editorMode": "code",
           "sql": {
             "columns": [],
@@ -1063,7 +1063,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT full_date AS \"วันที่\",\n       rows_landed      AS \"เข้า raw\",\n       rows_staged      AS \"ขึ้น stg\",\n       rows_warehoused  AS \"เข้า dw\",\n       invalid_rows     AS \"ไม่ผ่าน\",\n       late_rows        AS \"มาช้า\",\n       rows_rejected    AS \"ตีตก\"\n  FROM mart.dq_daily\n ORDER BY full_date",
+          "rawSql": "SELECT full_date AS \"วันที่\",\n       rows_landed      AS \"เข้า raw\",\n       rows_staged      AS \"ขึ้น stg\",\n       rows_warehoused  AS \"เข้า dw\",\n       invalid_rows     AS \"ไม่ผ่าน\",\n       late_rows        AS \"มาช้า\",\n       rows_rejected    AS \"ปฏิเสธ\"\n  FROM mart.dq_daily\n ORDER BY full_date",
           "editorMode": "code",
           "sql": {
             "columns": [],
@@ -1109,7 +1109,7 @@
     },
     {
       "type": "table",
-      "title": "dead letter — ข้อมูลที่ยกขึ้นชั้นถัดไปไม่ได้",
+      "title": "dead letter — ข้อมูลที่ส่งต่อไปชั้นถัดไปไม่ได้",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "timescaledb"

@@ -136,11 +136,11 @@ def compare(kind: str, limit: int) -> int:
     only_new = set(new_ok) - set(ref_ok)
     for raw_id in sorted(only_ref)[:3]:
         diffs += 1
-        print(f"{kind} raw_id={raw_id}: อ้างอิงผ่าน แต่ pipeline ตีตก "
+        print(f"{kind} raw_id={raw_id}: อ้างอิงผ่าน แต่ pipeline ปฏิเสธ "
               f"({new_rejected.get(raw_id)!r})")
     for raw_id in sorted(only_new)[:3]:
         diffs += 1
-        print(f"{kind} raw_id={raw_id}: pipeline ผ่าน แต่อ้างอิงตีตก "
+        print(f"{kind} raw_id={raw_id}: pipeline ผ่าน แต่อ้างอิงปฏิเสธ "
               f"({ref_rejected.get(raw_id)!r})")
 
     for raw_id in sorted(set(ref_ok) & set(new_ok)):
@@ -152,7 +152,7 @@ def compare(kind: str, limit: int) -> int:
                     print(f"{kind} raw_id={raw_id} {key}: อ้างอิง={a[key]!r} pipeline={b.get(key)!r}")
 
     verdict = "ตรงกัน" if diffs == 0 else f"ต่าง {diffs} จุด"
-    print(f"{kind}: {len(rows)} แถว ผ่าน {len(ref_ok)} ตีตก {len(ref_rejected)} -> {verdict}")
+    print(f"{kind}: {len(rows)} แถว ผ่าน {len(ref_ok)} ปฏิเสธ {len(ref_rejected)} -> {verdict}")
     return diffs
 
 
@@ -208,7 +208,7 @@ def _synthetic_cases() -> list[dict]:
         _base_pump(ts="2026-11-29T00:00:00Z", status="X", alarm="Y",
                    suction_bar="1.5", discharge_bar=None, flow_m3h=_DROP,
                    motor_temp_c=9999.0, current_amp=-3.0),
-        # แถวที่ต้องถูกตีตก
+        # แถวที่ต้องถูกปฏิเสธ
         _base_pump(device_id=_DROP),
         _base_pump(ts=_DROP),
         _base_pump(msg_id=_DROP),
@@ -241,8 +241,8 @@ def compare_synthetic() -> int:
     diffs = 0
     for raw_id in sorted(set(ref_ok) ^ set(new_ok)):
         diffs += 1
-        print(f"synthetic case {raw_id}: อ้างอิง{'ผ่าน' if raw_id in ref_ok else 'ตีตก'} "
-              f"pipeline{'ผ่าน' if raw_id in new_ok else 'ตีตก'} "
+        print(f"synthetic case {raw_id}: อ้างอิง{'ผ่าน' if raw_id in ref_ok else 'ปฏิเสธ'} "
+              f"pipeline{'ผ่าน' if raw_id in new_ok else 'ปฏิเสธ'} "
               f"({ref_rejected.get(raw_id) or new_rejected.get(raw_id)!r})")
     for raw_id in sorted(set(ref_ok) & set(new_ok)):
         a, b = ref_ok[raw_id], new_ok[raw_id]
@@ -253,7 +253,7 @@ def compare_synthetic() -> int:
 
     flagged = sum(1 for r in ref_ok.values() if r["dq_flags"])
     print(f"synthetic: {len(rows)} เคส ผ่าน {len(ref_ok)} (มี flag {flagged}) "
-          f"ตีตก {len(ref_rejected)} -> {'ตรงกัน' if diffs == 0 else f'ต่าง {diffs} จุด'}")
+          f"ปฏิเสธ {len(ref_rejected)} -> {'ตรงกัน' if diffs == 0 else f'ต่าง {diffs} จุด'}")
     return diffs
 
 

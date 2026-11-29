@@ -63,7 +63,7 @@ SELECT add_continuous_aggregate_policy('raw.cagg_pump_landed_5m',
     schedule_interval => INTERVAL '5 minutes',
     if_not_exists => TRUE);
 
--- ชั้น dw: จำนวนแถวที่ยกขึ้น warehouse แล้ว
+-- ชั้น dw: จำนวนแถวที่ส่งต่อไป warehouse แล้ว
 --
 -- ไม่ใช้ dw.cagg_pump_1m ที่มีอยู่แล้ว ทั้งที่มีคอลัมน์ sample_count ให้
 -- เพราะ cagg ตัวนั้นเก็บ partial ของ aggregate ราว 20 ตัวต่อแถว (avg, max, stddev ฯลฯ)

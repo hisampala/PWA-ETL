@@ -66,7 +66,7 @@ LEFT JOIN LATERAL (
 LEFT JOIN dw.dim_alarm al ON al.alarm_sk = f.alarm_sk
 WHERE d.is_current;
 
--- สถานะปัจจุบันของแต่ละ DMA: น้ำเข้าโซน แรงดัน ระดับน้ำในถัง และคุณภาพน้ำ
+-- สถานะปัจจุบันของแต่ละ DMA: น้ำเข้า DMA แรงดัน ระดับน้ำในถัง และคุณภาพน้ำ
 CREATE OR REPLACE VIEW mart.v_dma_live AS
 SELECT
     dma.dma_code,
@@ -202,7 +202,7 @@ ORDER BY
     e.affects_service DESC,
     e.started_at;
 
--- ความผิดปกติที่ ETL ตรวจพบ เรียงใหม่สุดก่อน รวมทั้งฝั่งเครื่องสูบและฝั่งโซนจ่ายน้ำ
+-- ความผิดปกติที่ ETL ตรวจพบ เรียงใหม่สุดก่อน รวมทั้งฝั่งเครื่องสูบและฝั่ง DMA
 CREATE OR REPLACE VIEW mart.v_anomaly_recent AS
 SELECT
     f.event_ts,

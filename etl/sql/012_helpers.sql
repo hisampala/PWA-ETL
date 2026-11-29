@@ -108,7 +108,7 @@ $fn$;
 
 -- ตารางค้นหาสินทรัพย์แบบรวมทุกชนิด
 --
--- alarm ในระบบประปาเกิดได้กับเครื่องสูบ โซนจ่ายน้ำ ถังเก็บน้ำ จุดเก็บตัวอย่าง และมาตรผู้ใช้
+-- alarm ในระบบประปาเกิดได้กับเครื่องสูบ DMA ถังเก็บน้ำ จุดเก็บตัวอย่าง และมาตรวัดน้ำผู้ใช้
 -- ทุกชนิดมีรหัสของตัวเองแต่ต้อง map กลับไปหา DMA และเขตจ่ายน้ำเดียวกัน
 -- view นี้รวมการ map ทั้งหมดไว้ที่เดียว ทำให้ job ที่สร้าง fact ไม่ต้องเขียน CASE ซ้ำ
 CREATE OR REPLACE VIEW dw.v_asset_lookup AS
@@ -124,7 +124,7 @@ UNION ALL
 SELECT dma.dma_code, 'DMA', NULL::int, NULL::int, dma.dma_sk, dma.area_sk
   FROM dw.dim_dma dma
 UNION ALL
--- ใบสั่งงานซ่อมท่อรั่วใช้รหัสนำหน้าด้วย LEAK- เพื่อแยกจาก alarm ของโซน
+-- ใบสั่งงานซ่อมท่อรั่วใช้รหัสนำหน้าด้วย LEAK- เพื่อแยกจาก alarm ของ DMA
 SELECT 'LEAK-' || dma.dma_code, 'DMA', NULL::int, NULL::int, dma.dma_sk, dma.area_sk
   FROM dw.dim_dma dma
 UNION ALL
@@ -160,7 +160,7 @@ SELECT m.meter_code, 'METER', NULL::int, NULL::int, m.dma_sk, m.area_sk
 -- และขอบ C/D เป็น alarm (เข้าโซนที่ความสั่นรุนแรงพอจะทำให้เครื่องเสียหาย)
 --
 -- การจับคู่ criticality กับ category เป็นข้อตกลงของโครงการนี้ ไม่ใช่ของมาตรฐาน:
---   criticality A -> Category 1   (เครื่องที่หยุดแล้วน้ำไม่ถึงผู้ใช้)
+--   criticality A -> Category 1   (เครื่องที่หยุดแล้วน้ำไม่ถึงผู้ใช้น้ำ)
 --   criticality B, C, NULL -> Category 2
 --
 -- แหล่งอ้างอิง: docs/references/03-hydraulics-pumps.md และ 07-sources.md

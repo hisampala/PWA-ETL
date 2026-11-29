@@ -20,12 +20,12 @@ pipeline นี้แปลงทั้ง batch เป็น DataFrame แล�
 
 สัญญาของแต่ละ step
 ------------------
-step หนึ่งตัวรับ DataFrame คืน DataFrame โดย **ห้ามลบแถว** การตีตกแถวทำด้วยการ
-เขียนเหตุผลลงคอลัมน์ `_reject` เท่านั้น แล้ว `Pipeline.run` แยกแถวที่ถูกตีตกออกมา
+step หนึ่งตัวรับ DataFrame คืน DataFrame โดย **ห้ามลบแถว** การปฏิเสธแถวทำด้วยการ
+เขียนเหตุผลลงคอลัมน์ `_reject` เท่านั้น แล้ว `Pipeline.run` แยกแถวที่ถูกปฏิเสธออกมา
 ตอนท้ายรอบเดียว เพื่อให้
 
 - จำนวนแถวเข้าและออกของทุก step เท่ากันเสมอ ตรวจความถูกต้องได้ง่าย
-- เหตุผลที่ตีตกไปอยู่ใน dead letter ได้ครบ ไม่หายไปกลางทาง
+- เหตุผลที่ถูกปฏิเสธไปอยู่ใน dead letter ได้ครบ ไม่หายไปกลางทาง
 - step ถัดไปไม่ต้องกังวลเรื่อง index ที่ขาดหาย
 """
 
@@ -106,7 +106,7 @@ class Pipeline:
                 raise RuntimeError(
                     f"step {step.name!r} ของ pipeline {self.name!r} "
                     f"เปลี่ยนจำนวนแถวจาก {n_in} เป็น {len(df)} "
-                    "step ต้องตีตกแถวด้วยคอลัมน์ _reject ไม่ใช่ลบแถว"
+                    "step ต้องปฏิเสธแถวด้วยคอลัมน์ _reject ไม่ใช่ลบแถว"
                 )
 
             now_rejected = int(df[REJECT_COL].notna().sum())
@@ -118,7 +118,7 @@ class Pipeline:
 
         slow = result.slowest()
         log.debug(
-            "pipeline %s: %d แถวผ่าน %d แถวตีตก step ที่ช้าสุดคือ %s (%d ms)",
+            "pipeline %s: %d แถวผ่าน %d แถวถูกปฏิเสธ step ที่ช้าสุดคือ %s (%d ms)",
             self.name, result.n_rows, result.n_rejected,
             slow.name if slow else "-", slow.duration_ms if slow else 0,
         )
@@ -126,7 +126,7 @@ class Pipeline:
 
 
 def reject(df: pd.DataFrame, mask, reason: str) -> pd.DataFrame:
-    """ตีตกแถวตาม mask โดยไม่ทับเหตุผลเดิม
+    """ปฏิเสธแถวตาม mask โดยไม่ทับเหตุผลเดิม
 
     เหตุผลแรกที่เจอคือเหตุผลที่เก็บไว้ ให้ตรงกับลำดับการตรวจของ `quality.clean`
     ซึ่งโยน RowRejected ทันทีที่เจอข้อแรก
@@ -138,5 +138,5 @@ def reject(df: pd.DataFrame, mask, reason: str) -> pd.DataFrame:
 
 
 def active(df: pd.DataFrame) -> pd.Series:
-    """แถวที่ยังไม่ถูกตีตก — step ถัดไปควรคิดเฉพาะแถวเหล่านี้"""
+    """แถวที่ยังไม่ถูกปฏิเสธ — step ถัดไปควรคิดเฉพาะแถวเหล่านี้"""
     return df[REJECT_COL].isna()

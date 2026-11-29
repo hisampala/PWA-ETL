@@ -4,7 +4,7 @@
 หน้าที่คือตีความว่าแถวหนึ่งหมายถึงอะไร บันทึกข้อบกพร่องทุกจุดที่ต้องแก้ให้ผ่าน
 และให้คะแนนคุณภาพกับแถวนั้น เพื่อให้ warehouse นำไปถ่วงน้ำหนักหรือคัดออกได้ภายหลัง
 
-ระบบประปามีข้อมูลหลายชนิด (เครื่องสูบ, มาตรหลักของโซน, ถังเก็บน้ำ, คุณภาพน้ำ, มาตรผู้ใช้)
+ระบบประปามีข้อมูลหลายชนิด (เครื่องสูบ, มาตรวัดน้ำเข้า DMA, ถังเก็บน้ำ, คุณภาพน้ำ, มาตรวัดน้ำผู้ใช้)
 แต่กฎพื้นฐานเหมือนกันหมด จึงใช้ตัวตรวจตัวเดียวแล้วเปลี่ยนเฉพาะ "สเปกของชนิดข้อมูล"
 เหตุที่เก็บกฎพวกนี้ไว้ใน Python ไม่ใช่ซ่อนอยู่ใน SQL: อ่านรู้เรื่อง เขียน unit test ได้
 และเพิ่มค่าวัดตัวใหม่ได้ง่าย
@@ -44,12 +44,12 @@ KNOWN_ALARMS = {
     # เครื่องสูบ
     "OVER_TEMP", "OVER_CURRENT", "HIGH_VIBRATION", "BEARING_WEAR", "SEAL_LEAK",
     "CAVITATION", "LOW_SUCTION", "DRY_RUN", "SENSOR_FAULT", "COMM_LOSS",
-    # โซนจ่ายน้ำและถังเก็บน้ำ
+    # DMAและถังเก็บน้ำ
     "LOW_ZONE_PRESSURE", "BURST_MAIN", "HIGH_NIGHT_FLOW", "NRW_ABOVE_TARGET",
     "RESERVOIR_LOW", "RESERVOIR_HIGH",
     # คุณภาพน้ำ
     "LOW_CHLORINE", "HIGH_CHLORINE", "HIGH_TURBIDITY", "PH_OUT_OF_RANGE", "HIGH_CONDUCTIVITY",
-    # มาตรน้ำผู้ใช้
+    # มาตรวัดน้ำผู้ใช้
     "METER_CONTINUOUS_FLOW", "METER_NO_FLOW", "METER_REVERSE_FLOW", "METER_BATTERY_LOW",
 }
 
@@ -110,7 +110,7 @@ KIND_SPECS: dict[str, KindSpec] = {
 
 
 class RowRejected(Exception):
-    """โยนเมื่อแถวดิบยกขึ้นชั้นถัดไปไม่ได้เลย แถวนั้นจะถูกส่งเข้า dead letter"""
+    """โยนเมื่อแถวดิบส่งต่อไปชั้นถัดไปไม่ได้เลย แถวนั้นจะถูกส่งเข้า dead letter"""
 
 
 @dataclass
@@ -170,7 +170,7 @@ def _coerce_number(value, flags: list[str]) -> float | None:
 
 
 def clean(kind: str, payload: dict, raw_id: int, ingest_ts: datetime) -> CleanRow:
-    """แปลง payload ดิบจาก MQTT หนึ่งก้อนให้เป็นแถวพร้อมขึ้น stg หรือตีตกไป
+    """แปลง payload ดิบจาก MQTT หนึ่งก้อนให้เป็นแถวพร้อมขึ้น stg หรือถูกปฏิเสธ
 
     Raises:
         RowRejected: แถวนั้นไม่มี identity, timestamp หรือ msg_id ที่ใช้งานได้

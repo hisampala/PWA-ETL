@@ -1355,7 +1355,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT full_date                                 AS \"วันที่\",\n       device_code                                AS \"เครื่องสูบ\",\n       dma_code                                   AS \"DMA\",\n       round(energy_kwh::numeric, 1)              AS \"kWh\",\n       round(energy_cost_thb::numeric, 0)         AS \"ค่าไฟ บาท\",\n       round(volume_m3::numeric, 1)               AS \"ปริมาณน้ำ m³\",\n       round(specific_energy_kwh_m3::numeric, 3)  AS \"kWh/m³\",\n       benchmark_kwh_m3                           AS \"เกณฑ์ kWh/m³\",\n       round(kwh_per_billed_m3::numeric, 3)       AS \"kWh ต่อน้ำที่ขายได้ 1 m³\",\n       round(excess_kwh::numeric, 1)              AS \"kWh เกินเกณฑ์\",\n       round(excess_cost_thb::numeric, 0)         AS \"ค่าไฟที่เสียเปล่า บาท\",\n       round(avg_efficiency_pct::numeric, 1)      AS \"eff %\",\n       round(running_hours::numeric, 1)           AS \"ชม.เดินเครื่อง\"\n  FROM mart.energy_performance_daily\n WHERE area_code IN ($area) AND device_code IN ($device)\n ORDER BY excess_cost_thb DESC NULLS LAST, full_date DESC",
+          "rawSql": "SELECT full_date                                 AS \"วันที่\",\n       device_code                                AS \"เครื่องสูบ\",\n       dma_code                                   AS \"DMA\",\n       round(energy_kwh::numeric, 1)              AS \"kWh\",\n       round(energy_cost_thb::numeric, 0)         AS \"ค่าไฟ บาท\",\n       round(volume_m3::numeric, 1)               AS \"ปริมาณน้ำ m³\",\n       round(specific_energy_kwh_m3::numeric, 3)  AS \"kWh/m³\",\n       benchmark_kwh_m3                           AS \"เกณฑ์ kWh/m³\",\n       round(kwh_per_billed_m3::numeric, 3)       AS \"kWh ต่อน้ำจำหน่าย 1 m³\",\n       round(excess_kwh::numeric, 1)              AS \"kWh เกินเกณฑ์\",\n       round(excess_cost_thb::numeric, 0)         AS \"ค่าไฟที่เสียเปล่า บาท\",\n       round(avg_efficiency_pct::numeric, 1)      AS \"eff %\",\n       round(running_hours::numeric, 1)           AS \"ชม.เดินเครื่อง\"\n  FROM mart.energy_performance_daily\n WHERE area_code IN ($area) AND device_code IN ($device)\n ORDER BY excess_cost_thb DESC NULLS LAST, full_date DESC",
           "editorMode": "code",
           "sql": {
             "columns": [],
@@ -1440,7 +1440,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "kWh ต่อน้ำที่ขายได้ 1 m³"
+              "options": "kWh ต่อน้ำจำหน่าย 1 m³"
             },
             "properties": [
               {

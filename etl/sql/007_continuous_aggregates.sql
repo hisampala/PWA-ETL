@@ -79,7 +79,7 @@ SELECT add_continuous_aggregate_policy('dw.cagg_pump_1h',
     schedule_interval => INTERVAL '10 minutes',
     if_not_exists => TRUE);
 
--- น้ำเข้าโซนและแรงดันรายนาที เป็นชุดข้อมูลที่หน้าควบคุมเครือข่ายใช้มากที่สุด
+-- น้ำเข้า DMA และแรงดันรายนาที เป็นชุดข้อมูลที่หน้าควบคุมเครือข่ายใช้มากที่สุด
 CREATE MATERIALIZED VIEW IF NOT EXISTS dw.cagg_dma_flow_1m
 WITH (timescaledb.continuous) AS
 SELECT
