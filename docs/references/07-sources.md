@@ -59,8 +59,8 @@ WHO เผยแพร่เป็น PDF ฟรี และแยกดาว�
 | ✅ | [Allan Lambert — เอกสารนำเสนอเรื่อง UARL และ ILI (PDF)](https://www.aquaflanders.be/public/downloads/5.-Allan-Lambert.pdf) | **สัมประสิทธิ์ 18 / 0.8 / 25 มาจากงานของ Lambert** เอกสารนี้อธิบายที่มาและข้อจำกัด |
 | 🤖 | [World Bank — Basics in NRW and Water Balance (PDF)](https://ppp.worldbank.org/public-private-partnership/sites/ppp.worldbank.org/files/2022-03/1_Basics_in_NRW___Water_Balance.pdf) | โครงสร้าง water balance ของ IWA และ **ขอบระดับ ILI ที่ผ่อนกว่าที่ระบบนี้ใช้** |
 | ✅ | [IWA — กลุ่มงาน Water Loss](https://iwa-network.org/learn/water-loss/) | เอกสารแนวทางฉบับปัจจุบันของ IWA และงานวิจัยที่เกี่ยวข้อง |
-| ✅ | ["Water losses: it's time to ditch the percentages"](https://www.waterworld.com/home/article/16201116/water-losses-its-time-to-ditch-the-percentages) | เหตุผลว่าทำไม **ห้ามใช้เปอร์เซ็นต์น้ำสูญเสียเทียบข้ามโซน** อ่านง่าย เหมาะส่งให้ผู้บริหาร |
-| 🔒 | [AWWA M36 — Water Audits and Loss Control Programs ฉบับที่ 5](https://store.awwa.org/M36-Water-Audits-and-Loss-Control-Programs-Fifth-Edition) | คู่มือฉบับละเอียดที่สุดเรื่อง apparent loss และความคลาดเคลื่อนของมาตร |
+| ✅ | ["Water losses: it's time to ditch the percentages"](https://www.waterworld.com/home/article/16201116/water-losses-its-time-to-ditch-the-percentages) | เหตุผลว่าทำไม **ห้ามใช้เปอร์เซ็นต์น้ำสูญเสียเทียบข้าม DMA** อ่านง่าย เหมาะส่งให้ผู้บริหาร |
+| 🔒 | [AWWA M36 — Water Audits and Loss Control Programs ฉบับที่ 5](https://store.awwa.org/M36-Water-Audits-and-Loss-Control-Programs-Fifth-Edition) | คู่มือฉบับละเอียดที่สุดเรื่องน้ำสูญเสียทางธุรกิจ (apparent loss) และความคลาดเคลื่อนของมาตร |
 | 🔒 | [AWWA Free Water Audit Software v6.0](https://www.awwa.org/free-water-audit-software/) | เครื่องมือตรวจสอบ water balance พร้อม **คะแนนความน่าเชื่อถือของข้อมูล** กรอกแบบฟอร์มแล้วดาวน์โหลดฟรี |
 | ✅ | [เอกสารฝึกอบรม M36 ของรัฐแมสซาชูเซตส์ (PDF)](https://www.mass.gov/doc/american-water-works-association-m36-water-audit-training-document/download) | สรุปวิธีทำ water audit ตาม M36 แบบเปิดอ่านฟรี ใช้แทนตัวคู่มือได้บางส่วน |
 
@@ -75,7 +75,7 @@ WHO เผยแพร่เป็น PDF ฟรี และแยกดาว�
 | เอกสารของ World Bank | ILI ต่ำกว่า 4 ถือว่าลดต่อไปอาจไม่คุ้ม · ตั้งแต่ 16 ขึ้นไปคือความเร่งด่วนสูง |
 | แนวปฏิบัติในยุโรป | ค่าที่ดีที่สุดที่ทำได้จริงอยู่ต่ำกว่า 1.5 |
 
-**ข้อสรุปที่ใช้ได้**: ถ้าใช้ขอบของ World Bank โซนที่ระบบนี้ขึ้นสีแดงหลายโซนจะไม่แดง
+**ข้อสรุปที่ใช้ได้**: ถ้าใช้ขอบของ World Bank DMA ที่ระบบนี้ขึ้นสีแดงหลาย DMA จะไม่แดง
 ต้องเลือกให้ชัดว่าจะใช้ขอบของใคร แล้วระบุไว้ในรายงานทุกครั้ง
 
 ---
@@ -91,9 +91,9 @@ WHO เผยแพร่เป็น PDF ฟรี และแยกดาว�
 | ✅ | [Fox, Collins, Boxall — การทดลองพฤติกรรมรอยรั่ว (PDF)](https://eprints.whiterose.ac.uk/105360/1/2016%20Fox%20Collins%20Boxall_experimental%20leak%20dynamics_ASCE%20Hyd%20Eng.pdf) | ผลการทดลองจริงว่ารอยรั่วขยายตัวตามแรงดันอย่างไร |
 
 **ข้อค้นพบที่กระทบระบบนี้โดยตรง**: งานวิจัยรายงานค่า N1 ที่วัดได้ในสนามกระจายกว้างมาก
-ตั้งแต่ติดลบไปถึงเกิน 2 ขณะที่ระบบนี้ใช้ค่าคงที่ 1.1 กับทุกโซน
+ตั้งแต่ติดลบไปถึงเกิน 2 ขณะที่ระบบนี้ใช้ค่าคงที่ 1.1 กับทุก DMA
 **การประเมินผลตอบแทนของงานลดแรงดันด้วยค่าเดียวจึงคลาดเคลื่อนได้มาก**
-ถ้าจะใช้ตัวเลขนี้ตัดสินใจลงทุน ต้องทำ step test หาค่าของโซนนั้นเอง
+ถ้าจะใช้ตัวเลขนี้ตัดสินใจลงทุน ต้องทำ step test หาค่าของ DMA นั้นเอง
 
 ---
 
@@ -209,7 +209,7 @@ EPANET คิดการสลายตัวเป็นสองส่วน:
 | คลอรีน ความขุ่น pH | กรมอนามัย (หลัก) · WHO (เหตุผลเบื้องหลัง) |
 | สัมประสิทธิ์ UARL 18 / 0.8 / 25 | เอกสารของ Lambert · World Bank |
 | ขอบระดับ ILI 2 / 4 / 8 | World Bank · IWA · ข้อมูลเทียบเคียงของ กปภ. |
-| ความคลาดเคลื่อนของมาตรน้ำ | AWWA M36 บทที่ว่าด้วย apparent loss |
+| ความคลาดเคลื่อนของมาตรวัดน้ำ | AWWA M36 บทที่ว่าด้วยน้ำสูญเสียทางธุรกิจ (apparent loss) |
 | ช่วงเวลา MNF และ Night-Day Factor | Bentley · Veolia · งานวิจัย MDPI |
 | เลขยกกำลัง FAVAD 1.1 | Autodesk · งานวิจัย MDPI · Fox, Collins, Boxall |
 | เกณฑ์ความสั่น 4.5 / 7.1 mm/s | **ISO 10816-7** (ไม่ใช่ ISO 20816-3) · คู่มือผู้ผลิต |

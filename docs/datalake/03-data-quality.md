@@ -27,7 +27,7 @@ dq_flags = {OUT_OF_RANGE, NULL_MEASURE, NEGATIVE_VALUE}
 dq_score = 0.38   is_valid = true  (pressure กับ voltage ยังใช้ได้)
 ```
 
-ตีตกทั้งแถวเฉพาะเมื่อแถวนั้นไม่มีตัวตนหรือไม่มีเวลา
+ปฏิเสธทั้งแถวเฉพาะเมื่อแถวนั้นไม่มีตัวตนหรือไม่มีเวลา
 
 ### flag ทั้งหมดและโทษที่หัก
 
@@ -67,7 +67,7 @@ dq_score = max(0, 1.0 − ผลรวมโทษของทุก flag ที
 เพราะน้ำไหลย้อนเกิดได้จริง (ติดตั้งมาตรผิดทาง หรือแรงดันย้อน)
 ค่าติดลบที่นี่เป็นข้อมูล ไม่ใช่ข้อบกพร่อง
 
-### แถวที่ตีตก
+### แถวที่ถูกปฏิเสธ
 
 ขาด identity, `ts` หรือ `msg_id` → `RowRejected` → `ops.dead_letter`
 
@@ -122,30 +122,30 @@ compliance_pct = จำนวนที่ผ่าน / จำนวนที่
 | มิติ | check | ดูอะไร |
 |---|---|---|
 | completeness | `pump_core_measures_present` | ค่าวัดหลักของเครื่องสูบหายไปมากแค่ไหน |
-| completeness | `dma_flow_measures_present` | flow และแรงดันของโซนหายไปมากแค่ไหน |
-| validity | `pump_rows_valid` | แถวที่ validator ตีตกทั้งแถว |
+| completeness | `dma_flow_measures_present` | flow และแรงดันของ DMA หายไปมากแค่ไหน |
+| validity | `pump_rows_valid` | แถวที่ validator ปฏิเสธทั้งแถว |
 | uniqueness | `pump_msg_id_unique` | `msg_id` ซ้ำในชั้น raw (gateway ส่งซ้ำ) |
 | timeliness | `pump_arrival_lag` | สัดส่วนข้อมูลที่มาช้า + p95 ของความหน่วง |
 | timeliness | `pump_reporting_coverage` | เครื่องสูบที่ไม่ส่งข้อมูล |
 | timeliness | `dma_reporting_coverage` | DMA ที่ไม่ส่งข้อมูล |
 | timeliness | `billing_feed_freshness` | ข้อมูล billing มาทันคิด water balance หรือไม่ |
 | consistency | `staging_to_warehouse_parity` | แถวที่ขึ้น stg แล้วไม่ไปถึง dw |
-| consistency | **`water_balance_closure`** | น้ำที่ขายได้มากกว่าน้ำที่เข้าโซนหรือไม่ |
-| consistency | `pump_vs_bulk_meter_agreement` | ผลรวม flow ของเครื่องสูบตรงกับมาตรหลักหรือไม่ |
+| consistency | **`water_balance_closure`** | น้ำจำหน่ายมากกว่าน้ำที่เข้า DMA หรือไม่ |
+| consistency | `pump_vs_bulk_meter_agreement` | ผลรวม flow ของเครื่องสูบตรงกับมาตรวัดน้ำเข้า DMA หรือไม่ |
 | consistency | `status_measure_agreement` | ค่าที่ขัดแย้งกันเอง |
 
 ### check ที่สำคัญที่สุดสามตัว
 
-**`water_balance_closure`** — ถ้าน้ำที่ขายได้มากกว่าน้ำที่เข้าโซน
+**`water_balance_closure`** — ถ้าน้ำจำหน่ายมากกว่าน้ำที่เข้า DMA
 แปลว่าข้อมูลผิด ไม่ใช่ว่าการประปาทำกำไรจากอากาศ
-จับได้สามอย่างพร้อมกัน: มาตรหลักเสีย, ข้อมูล billing ซ้ำ, และการ map โซนผิด
+จับได้สามอย่างพร้อมกัน: มาตรวัดน้ำเข้า DMA เสีย, ข้อมูล billing ซ้ำ, และการ map DMA ผิด
 
 เกณฑ์: `billed_m3 > system_input_m3 × 1.02` หรือ `NRW > 80%`
-สองกรณีนี้เป็นไปไม่ได้ทางกายภาพในโซนที่ทำงานปกติ
+สองกรณีนี้เป็นไปไม่ได้ทางกายภาพใน DMA ที่ทำงานปกติ
 
 **`pump_vs_bulk_meter_agreement`** — ผลรวมปริมาณน้ำที่เครื่องสูบจ่าย
-ควรใกล้เคียงปริมาณที่มาตรหลักวัดได้ ต่างกันเกิน 15% แปลว่ามาตรหลักคลาด
-หรือมีน้ำเข้าโซนจากทางที่ไม่ได้วัด (ท่อเชื่อมที่ไม่มีมาตร)
+ควรใกล้เคียงปริมาณที่มาตรวัดน้ำเข้า DMA วัดได้ ต่างกันเกิน 15% แปลว่ามาตรวัดน้ำเข้า DMA คลาด
+หรือมีน้ำเข้า DMA จากทางที่ไม่ได้วัด (ท่อเชื่อมที่ไม่มีมาตร)
 
 ตรวจไม่ได้ด้วยวิธีอื่น เพราะแยกกันดูแล้วทั้งสองตัวเลขดูปกติ
 ต้องเทียบกันถึงจะเห็น
@@ -154,7 +154,7 @@ compliance_pct = จำนวนที่ผ่าน / จำนวนที่
 ข้อมูลจะหายจาก warehouse **เงียบ ๆ** ไม่มี error ไม่มี log
 เป็นความผิดพลาดที่หาไม่เจอถ้าไม่มี check ตัวนี้
 
-เคยจับได้จริงตอนเปลี่ยน domain: แถวใน stg ถูกยกขึ้นก่อนที่ dimension จะพร้อม
+เคยจับได้จริงตอนเปลี่ยน domain: แถวใน stg ถูกส่งต่อไปก่อนที่ dimension จะพร้อม
 ทำให้หายไป 693 แถวจาก 5,630 (12.31%) check รายงานเป็น `critical` ถูกต้อง
 แก้โดยล้าง watermark แล้วโหลดใหม่
 
@@ -170,7 +170,7 @@ fail_ratio >= warn_ratio      → warning
 
 เกณฑ์เริ่มต้น `DQ_WARN_RATIO = 0.02` และ `DQ_CRITICAL_RATIO = 0.10`
 บาง check ตั้งเกณฑ์ของตัวเองที่ต่างจากนี้ เช่น `billing_feed_freshness`
-ตั้ง critical ที่ 0.50 เพราะถ้าครึ่งหนึ่งของโซนไม่มีข้อมูล billing
+ตั้ง critical ที่ 0.50 เพราะถ้าครึ่งหนึ่งของ DMA ไม่มีข้อมูล billing
 water balance ก็คิดไม่ได้อยู่แล้ว
 
 ### หน้าต่างเวลา
@@ -190,7 +190,7 @@ check ตัวเดียวสแกนแสนกว่าแถว ทำ�
 | `rows_landed` | เข้าชั้น raw |
 | `rows_staged` | ขึ้นชั้น stg สำเร็จ |
 | `rows_warehoused` | เข้าชั้น dw สำเร็จ |
-| `rows_rejected` | ตีตกเข้า dead letter |
+| `rows_rejected` | ปฏิเสธเข้า dead letter |
 | `duplicate_rows` | `rows_landed − rows_staged − rows_rejected` |
 | `late_rows` | มาช้าเกินเกณฑ์ |
 | `invalid_rows` | `is_valid = false` |
@@ -247,7 +247,7 @@ SELECT f AS flag, count(*)
  WHERE s.event_ts > now() - interval '1 hour'
  GROUP BY 1 ORDER BY 2 DESC;
 
--- เหตุผลที่แถวถูกตีตก
+-- เหตุผลที่แถวถูกปฏิเสธ
 SELECT source_layer, reason, count(*)
   FROM ops.dead_letter GROUP BY 1, 2 ORDER BY 3 DESC;
 ```
@@ -266,12 +266,12 @@ flowchart TD
     INS --> STG[("stg.pump_telemetry")]
 ```
 
-**กฎที่สำคัญที่สุดในรูปนี้: step ห้ามลบแถว** การตีตกทำด้วยการเขียนเหตุผลลง
+**กฎที่สำคัญที่สุดในรูปนี้: step ห้ามลบแถว** การปฏิเสธทำด้วยการเขียนเหตุผลลง
 คอลัมน์ `_reject` แล้วแยกแถวออกครั้งเดียวตอนท้าย `Pipeline.run` ตรวจว่าจำนวนแถว
 เข้าและออกของทุก step เท่ากัน ถ้าไม่เท่าจะ raise ทันที
 
 เหตุผล: ถ้า step ลบแถวได้ แถวที่หายกลางทางจะไม่ไปถึง dead letter และตัวเลขที่
-log ไว้จะโกหก — จำนวนแถวที่อ่านจะไม่เท่ากับแถวที่เขียนบวกแถวที่ตีตก
+log ไว้จะโกหก — จำนวนแถวที่อ่านจะไม่เท่ากับแถวที่เขียนบวกแถวที่ถูกปฏิเสธ
 
 `hi` มาจาก `runlog.batch_bound` ไม่ใช่ `LIMIT` เหตุผลอยู่ที่
 [04-lineage-replay.md](04-lineage-replay.md)
@@ -298,7 +298,7 @@ make parity args=synthetic  # เฉพาะเคสที่สร้าง�
 ```
 
 ผลเมื่อ 2026-11-29: ข้อมูลจริง 100,000 แถว (5 ชนิด) และเคสที่สร้างขึ้น 28 เคส
-ตรงกันทุกแถวทุกคอลัมน์ รวมถึงลำดับของ `dq_flags` ค่า `dq_score` และเหตุผลที่ตีตก
+ตรงกันทุกแถวทุกคอลัมน์ รวมถึงลำดับของ `dq_flags` ค่า `dq_score` และเหตุผลที่ถูกปฏิเสธ
 
 ### ลำดับของ `dq_flags` เป็นส่วนหนึ่งของสัญญา
 

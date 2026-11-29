@@ -5,14 +5,14 @@
 ## ปัญหา
 
 พารามิเตอร์ของ simulator อ่านจาก environment ตอน process start
-แล้วแช่อยู่ในออบเจกต์ `CFG` ที่ `simulator/index.js` ส่วนค่ารายโซนอยู่ในบล็อก `sim`
+แล้วแช่อยู่ในออบเจกต์ `CFG` ที่ `simulator/index.js` ส่วนค่าราย DMA อยู่ในบล็อก `sim`
 ที่ `simulator/lib/assets.js` ซึ่ง generator สร้างขึ้นตอน import
 
 ผลคือ
 
 - เปลี่ยนความแรงของข้อมูลสกปรกหรือตัวเร่งการสึกหรอ ต้อง restart ทั้ง container
-- ทดสอบเส้นทาง alarm ต้องรอให้สุ่มเกิดเอง ซึ่งอาจรอหลายนาทีและไม่ตรงโซนที่ต้องการ
-- สาธิตให้คนดูไม่ได้ว่า "ถ้าท่อเมนโซนนี้แตกจะเกิดอะไร" ต้องรอโชค
+- ทดสอบเส้นทาง alarm ต้องรอให้สุ่มเกิดเอง ซึ่งอาจรอหลายนาทีและไม่ตรง DMA ที่ต้องการ
+- สาธิตให้คนดูไม่ได้ว่า "ถ้าท่อเมน DMA นี้แตกจะเกิดอะไร" ต้องรอโชค
 
 ## เป้าหมาย
 
@@ -35,7 +35,7 @@ simulator ที่ start ใหม่จะได้ค่าล่าสุด
 
 ```
 sim/control/global          ปรับค่าทั้งระบบ        (retain)
-sim/control/dma/<DMA_CODE>  ปรับค่ารายโซน          (retain)
+sim/control/dma/<DMA_CODE>  ปรับค่าราย DMA          (retain)
 sim/command                 สั่งสถานการณ์ทันที      (ไม่ retain)
 sim/state                   simulator รายงานค่าที่ใช้อยู่ (retain, simulator เป็นคนส่ง)
 ```
@@ -64,20 +64,20 @@ sim/state                   simulator รายงานค่าที่ใช
 
 | key | ชนิด | ผล |
 |---|---|---|
-| `base_leak_m3h` | float | น้ำรั่วพื้นฐานของโซน → NRW, ILI, MNF |
+| `base_leak_m3h` | float | น้ำรั่วพื้นฐานของ DMA → NRW, ILI, MNF |
 | `target_pressure_bar` | float | แรงดันเป้าหมายที่ตัวควบคุมรักษา |
 | `burst_rate_per_tick` | float | โอกาสท่อเมนแตก |
-| `meter_under_reg_pct` | float | ความคลาดเคลื่อนมาตร → apparent loss |
-| `unauthorized_pct` | float | การใช้น้ำที่ไม่ได้รับอนุญาต → apparent loss |
-| `litres_per_conn_day` | float | การใช้น้ำต่อราย → ความต้องการทั้งโซน |
+| `meter_under_reg_pct` | float | ความคลาดเคลื่อนมาตร → น้ำสูญเสียทางธุรกิจ (apparent loss) |
+| `unauthorized_pct` | float | การใช้น้ำที่ไม่ได้รับอนุญาต → น้ำสูญเสียทางธุรกิจ (apparent loss) |
+| `litres_per_conn_day` | float | การใช้น้ำต่อราย → ความต้องการทั้ง DMA |
 
 ### `sim/command`
 
 | command | พารามิเตอร์ | ผล |
 |---|---|---|
-| `force_burst` | `dma_code`, `extra_m3h` (ไม่บังคับ), `duration_s` (ไม่บังคับ) | ทำให้ท่อเมนแตกเดี๋ยวนี้ → `BURST_MAIN`, น้ำเข้าโซนพุ่ง, แรงดันตก, ความขุ่นพุ่งตามมา, เปิด work order `LEAK_REPAIR` |
+| `force_burst` | `dma_code`, `extra_m3h` (ไม่บังคับ), `duration_s` (ไม่บังคับ) | ทำให้ท่อเมนแตกเดี๋ยวนี้ → `BURST_MAIN`, น้ำเข้า DMA พุ่ง, แรงดันตก, ความขุ่นพุ่งตามมา, เปิด work order `LEAK_REPAIR` |
 | `force_pump_fault` | `device_code`, `alarm_code` (ไม่บังคับ) | ทำให้เครื่องสูบทริป → alarm วิกฤต, เปิด work order `CORRECTIVE` |
-| `force_dosing_failure` | `dma_code`, `duration_s` (ไม่บังคับ) | ระบบจ่ายคลอรีนขัดข้อง → `LOW_CHLORINE` ที่ปลายโซนก่อนที่สถานี |
+| `force_dosing_failure` | `dma_code`, `duration_s` (ไม่บังคับ) | ระบบจ่ายคลอรีนขัดข้อง → `LOW_CHLORINE` ที่ปลาย DMA ก่อนที่สถานี |
 | `force_reservoir_drawdown` | `dma_code`, `duration_s` | ลดน้ำต้นทาง → ถังลด → แรงดันด้านดูดตก → คาวิเทชัน → ซีลไหม้ (ทดสอบห่วงโซ่สาเหตุทั้งเส้น) |
 | `reset_overrides` | `scope`: `global` หรือ `dma_code` | กลับไปใช้ค่าจาก env และจาก generator |
 
@@ -118,7 +118,7 @@ class ControlPlane {
 
 แก้ `simulator/lib/dma.js`
 
-- รับ override รายโซนเข้ามาใน `beginTick` หรือเก็บ reference ไปที่ `ControlPlane`
+- รับ override ราย DMA เข้ามาใน `beginTick` หรือเก็บ reference ไปที่ `ControlPlane`
 - เพิ่ม `forceBurst(nowMs, extraM3h, durationMs)` ที่ใช้โค้ดเดิมของ `#advanceBurst` ซ้ำ
   ไม่ใช่เขียน path ใหม่ ไม่อย่างนั้นสถานการณ์ที่สั่งจะต่างจากสถานการณ์ที่เกิดเอง
 - เพิ่ม `forceDrawdown(nowMs, durationMs)` ตั้ง `transmissionDerateUntil`
@@ -139,9 +139,9 @@ class ControlPlane {
 |---|---|
 | ค่าที่ simulator ใช้อยู่ | ตารางจาก `sim/state` แสดงค่าตั้งต้นคู่กับค่าที่ถูกสั่งทับ |
 | ปรับค่าทั้งระบบ | ฟอร์ม 6 ช่องตามตารางด้านบน |
-| ปรับค่ารายโซน | ฟอร์ม: `dma_code` + 6 ช่อง |
+| ปรับค่าราย DMA | ฟอร์ม: `dma_code` + 6 ช่อง |
 | สั่งสถานการณ์ | ปุ่มแยกกันต่อคำสั่ง + ช่องกรอกพารามิเตอร์ |
-| ล้าง override | ปุ่มคืนค่าตั้งต้น ทั้งระบบหรือรายโซน |
+| ล้าง override | ปุ่มคืนค่าตั้งต้น ทั้งระบบหรือราย DMA |
 
 ### 4.3 แยกหน้าจอนี้ออกจากหน้าจอของจริงให้ชัด
 
@@ -164,9 +164,9 @@ class ControlPlane {
       และ `dq_flags` ใน `stg.pump_telemetry` ว่างในข้อมูลใหม่
 - [ ] ส่ง `{"chaos": 3}` → จำนวน dead letter เพิ่มขึ้นชัดเจน
 - [ ] ส่ง `{"interval_ms": 5000}` → อัตราใน `make status` ลดลงประมาณ 2.5 เท่า
-- [ ] ส่ง `force_burst` ที่ DMA หนึ่งโซน → ภายใน 1 นาทีเห็น
+- [ ] ส่ง `force_burst` ที่ DMA หนึ่ง DMA → ภายใน 1 นาทีเห็น
       `BURST_MAIN` ใน `mart.v_alarm_active`, `FLOW_SURGE_3SIGMA` ใน `mart.v_anomaly_recent`,
-      ความขุ่นที่ปลายโซนพุ่ง, work order `LEAK_REPAIR` เปิดขึ้น
+      ความขุ่นที่ปลาย DMA พุ่ง, work order `LEAK_REPAIR` เปิดขึ้น
 - [ ] ส่ง `force_pump_fault` → เครื่องนั้นเข้าสถานะ `FAULT` แล้วไป `MAINTENANCE`
       และมี work order `CORRECTIVE`
 - [ ] ส่ง `force_reservoir_drawdown` → เห็นห่วงโซ่ครบ: ถังลด → `RESERVOIR_LOW` →
@@ -184,4 +184,4 @@ class ControlPlane {
 | คำสั่งที่ทำให้ค่าหลุดความเป็นจริง เช่น `base_leak_m3h` เกินกำลังสูบ | ระบบเข้าสถานะที่เป็นไปไม่ได้ ตัวเลขไม่มีความหมาย | ตรวจช่วงฝั่ง simulator ไม่ใช่ฝั่ง Node-RED อย่างเดียว และ clamp ที่สัดส่วนของ `design_flow_m3h` |
 | คนปรับ simulator แล้วเข้าใจว่าแก้ระบบจริงแล้ว | ตัวเลขทั้งระบบหมดความหมาย | แถบคำเตือน + สีหน้าจอต่าง + `sim/state` แสดงชัดว่าค่าไหนถูกสั่งทับ |
 | เปลี่ยน `interval_ms` ต่ำมาก | โหลดพุ่งจนระบบล้ม | จำกัดขั้นต่ำที่ 500 ms และคำนวณ msg/s ที่คาดแสดงบนฟอร์มก่อนกดส่ง |
-| สั่ง `force_burst` ซ้ำ ๆ จนโซนค้างในสถานะท่อแตก | สถิติของโซนนั้นใช้ไม่ได้ | มีเพดานว่าโซนหนึ่งมีท่อแตกได้ครั้งเดียวในเวลาเดียวกัน (โค้ดเดิมเป็นแบบนี้แล้ว ให้ใช้ซ้ำ) |
+| สั่ง `force_burst` ซ้ำ ๆ จน DMA ค้างในสถานะท่อแตก | สถิติของ DMA นั้นใช้ไม่ได้ | มีเพดานว่า DMA หนึ่งมีท่อแตกได้ครั้งเดียวในเวลาเดียวกัน (โค้ดเดิมเป็นแบบนี้แล้ว ให้ใช้ซ้ำ) |

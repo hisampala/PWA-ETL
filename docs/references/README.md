@@ -76,7 +76,7 @@
 | โครงสร้าง water balance | NRW | 🟢 | `marts.py` → `NRW_DAILY_SQL` |
 | สัมประสิทธิ์ UARL 18 / 0.8 / 25 | ILI | 🟢 | `sql/012_helpers.sql` → `dw.uarl_l_day()` |
 | 1 bar = 10.197 เมตรน้ำ | UARL | 🟢 | `sql/012_helpers.sql` → `dw.bar_to_m()` |
-| ขอบระดับ ILI 2 / 4 / 8 | จัดอันดับโซน | 🟡 | `config.py` → `ili_good/acceptable/poor` |
+| ขอบระดับ ILI 2 / 4 / 8 | จัดอันดับ DMA | 🟡 | `config.py` → `ili_good/acceptable/poor` |
 | ขอบระดับ NRW 15 / 25 / 35% | จัดระดับผลงาน | 🟡 | `config.py` → `nrw_*_pct` |
 | ช่วงเวลา MNF 01:00–04:00 | หาน้ำรั่ว | 🟡 | `config.py` → `mnf_window_*_hour` |
 | Night-Day Factor 21 | แปลง MNF เป็นรายวัน | 🟡 | `config.py` → `night_day_factor` |
@@ -97,9 +97,9 @@
 | น้ำหนักความสำคัญ A/B/C = 1.0/0.75/0.5 | คะแนนเสี่ยง | 🔴 | `insights.py` → `CRITICALITY_WEIGHT` |
 | สูตร health index (35/35/20/10) | สุขภาพเครื่องสูบ | 🔴 | `facts.py` → `FACT_PUMP_SQL` |
 | สูตรคะแนนความเสี่ยง | จัดลำดับงานซ่อม | 🔴 | `insights.py` |
-| สูตรคะแนนความเร่งด่วนของโซน | จัดลำดับงานสำรวจ | 🔴 | `insights.py` |
+| สูตรคะแนนความเร่งด่วนของ DMA | จัดลำดับงานสำรวจ | 🔴 | `insights.py` |
 | อัตรากู้คืนน้ำ 0.70 | ประเมินผลตอบแทน | 🟡 | `insights.py` → `LEAK_RECOVERY_RATE` |
-| สัดส่วนใช้น้ำไม่ได้รับอนุญาต 0.5% | apparent loss | 🟡 | `marts.py` → `unauthorized_pct` |
+| สัดส่วนใช้น้ำไม่ได้รับอนุญาต 0.5% | น้ำสูญเสียทางธุรกิจ (apparent loss) | 🟡 | `marts.py` → `unauthorized_pct` |
 | โทษของ flag คุณภาพข้อมูล | `dq_score` | 🔴 | `quality.py` → `FLAG_PENALTY` |
 | เกณฑ์ DQ warn 2% / critical 10% | ระดับผลตรวจ | 🔴 | `config.py` → `dq_*_ratio` |
 | ช่วงค่าที่เป็นไปได้ของค่าวัด | ตรวจ validity | 🟡 | `config.py` → `*_RANGES` |

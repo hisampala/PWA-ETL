@@ -192,7 +192,7 @@ SELECT dw.date_sk_at(now());       -- 20261127 ตามวันของไท
 
 ## query ตัวอย่างที่ใช้ได้เลย
 
-**10 โซนที่ควรส่งทีมสำรวจก่อน**
+**10 DMA ที่ควรส่งทีมสำรวจก่อน**
 
 ```sql
 SELECT dma_code, priority_band, ili, nrw_pct,
@@ -216,7 +216,7 @@ SELECT device_code, criticality, health_index,
  LIMIT 10;
 ```
 
-**ค่าไฟต่อน้ำที่ขายได้ แยกตามเขต เดือนนี้**
+**ค่าไฟต่อน้ำจำหน่าย แยกตามเขต เดือนนี้**
 
 ```sql
 SELECT area_code,

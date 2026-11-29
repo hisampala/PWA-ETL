@@ -102,10 +102,10 @@ Docker Desktop → Settings → Resources
 | ชั้น | ตาราง | จาก | เป็น | เหตุผล |
 |---|---|---|---|---|
 | raw | `pump_telemetry`, `dma_flow`, `reservoir` | 7 วัน | **2 วัน** | replay เหตุที่เกิดเมื่อวานพอแล้ว เกินกว่านั้นไปดูที่ `stg` |
-| raw | `device_event` | 30 วัน | **7 วัน** | event ถูกยกขึ้น `fact_alarm_episode` แล้ว |
+| raw | `device_event` | 30 วัน | **7 วัน** | event ถูกส่งต่อไป `fact_alarm_episode` แล้ว |
 | raw | `water_quality` | 30 วัน | **7 วัน** | ผลคุณภาพน้ำตัวจริงอยู่ที่ `dw` เก็บ 5 ปี |
 | raw | `ami_reading` | 90 วัน | **14 วัน** | ค่าอ่านมาตรตัวจริงอยู่ที่ `fact_meter_reading_hourly` |
-| stg | `pump_telemetry`, `dma_flow`, `reservoir` | 14 วัน | **3 วัน** | ทุกแถวถูกยกขึ้น `dw` ภายในไม่กี่วินาที |
+| stg | `pump_telemetry`, `dma_flow`, `reservoir` | 14 วัน | **3 วัน** | ทุกแถวถูกส่งต่อไป `dw` ภายในไม่กี่วินาที |
 | stg | `water_quality` | 60 วัน | **7 วัน** | เหมือนกัน |
 | stg | `ami_reading` | 90 วัน | **14 วัน** | เหมือนกัน |
 | dw | `fact_pump_telemetry`, `fact_dma_flow`, `fact_reservoir` | บีบอัดที่ 3 วัน | **บีบอัดที่ 1 วัน** | ข้อมูลที่มาช้าสุดช้าแค่ 3 นาที ไม่ต้องรอ 3 วัน |

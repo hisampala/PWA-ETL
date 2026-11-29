@@ -42,7 +42,7 @@ frozen dataclass ที่ `etl/etl/config.py` ผลคือ
 | `mart_lookback_days` | env | int | 7 | ช่วงย้อนหลังที่สร้าง mart ใหม่ |
 | `default_min_pressure_bar` | env | float | 1.0 | แรงดันขั้นต่ำของ DMA ที่ไม่ได้ระบุไว้ |
 | `leak_recovery_rate` | **ฝังในโค้ด** `insights.py:117` | float | 0.70 | ปริมาณและมูลค่าน้ำที่ประเมินว่ากู้คืนได้ |
-| `unauthorized_use_pct` | **ฝังในโค้ด** `marts.py` | float | 0.5 | การแยก apparent loss ออกจากน้ำรั่วจริง |
+| `unauthorized_use_pct` | **ฝังในโค้ด** `marts.py` | float | 0.5 | การแยกน้ำสูญเสียทางธุรกิจ (apparent loss) ออกจากน้ำสูญเสียทางกายภาพ |
 
 ## สิ่งที่ต้องทำ
 
