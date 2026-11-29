@@ -1,0 +1,1264 @@
+{
+  "uid": "water-quality-service",
+  "title": "03 · คุณภาพน้ำและระดับบริการ",
+  "description": "เทียบเกณฑ์น้ำประปาดื่มได้จาก dw.ref_quality_limit และวัดระดับบริการ ทั้งแรงดัน ความต่อเนื่อง และชั่วโมง-รายที่ผู้ใช้น้ำเดือดร้อน",
+  "tags": [
+    "water",
+    "etl",
+    "quality"
+  ],
+  "timezone": "Asia/Bangkok",
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "version": 1,
+  "weekStart": "monday",
+  "time": {
+    "from": "now-2d",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "2s",
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m"
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "area",
+        "label": "เขตจ่ายน้ำ",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "timescaledb"
+        },
+        "query": "SELECT area_code FROM dw.dim_service_area ORDER BY 1",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "sort": 1
+      },
+      {
+        "name": "dma",
+        "label": "DMA",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "timescaledb"
+        },
+        "query": "SELECT d.dma_code FROM dw.dim_dma d JOIN dw.dim_service_area a ON a.area_sk = d.area_sk WHERE a.area_code IN ($area) ORDER BY 1",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "sort": 1
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "type": "gauge",
+      "title": "คุณภาพน้ำผ่านเกณฑ์วันนี้",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT avg(overall_compliance_pct) AS v FROM mart.water_quality_daily\n WHERE full_date = current_date AND area_code IN ($area) AND (dma_code IN ($dma) OR dma_code IS NULL)",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 80
+              },
+              {
+                "color": "yellow",
+                "value": 95
+              },
+              {
+                "color": "green",
+                "value": 99
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "gauge",
+      "title": "แรงดันผ่านเกณฑ์วันนี้",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT avg(pressure_compliance_pct) AS v FROM mart.service_level_daily\n WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 80
+              },
+              {
+                "color": "yellow",
+                "value": 95
+              },
+              {
+                "color": "green",
+                "value": 99
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "gauge",
+      "title": "ความต่อเนื่องของการจ่ายน้ำวันนี้",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT avg(continuity_pct) AS v FROM mart.service_level_daily\n WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 80
+              },
+              {
+                "color": "yellow",
+                "value": 95
+              },
+              {
+                "color": "green",
+                "value": 99
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "คลอรีนต่ำสุดในเครือข่าย",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT min(min_chlorine_mg_l) AS v FROM mart.water_quality_daily\n WHERE full_date = current_date AND area_code IN ($area)",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto",
+        "showPercentChange": false,
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": null,
+          "decimals": 2,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.2
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "ความขุ่นสูงสุดในเครือข่าย",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT max(max_turbidity_ntu) AS v FROM mart.water_quality_daily\n WHERE full_date = current_date AND area_code IN ($area)",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto",
+        "showPercentChange": false,
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": null,
+          "decimals": 2,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 4
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "ชั่วโมง-ราย ที่น้ำไม่ไหลตามเกณฑ์",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(connection_hours_lost) AS v FROM mart.service_level_daily\n WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto",
+        "showPercentChange": false,
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": null,
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 100
+              },
+              {
+                "color": "red",
+                "value": 1000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "คลอรีนคงเหลือตามจุดเก็บตัวอย่าง",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT event_ts AS time,\n       point_code || ' (' || round(COALESCE(distance_from_station_km, 0)::numeric, 1) || ' กม.)' AS metric,\n       avg_chlorine AS value\n  FROM mart.v_quality_trend_1h\n WHERE $__timeFilter(event_ts) AND area_code IN ($area) AND (dma_code IN ($dma) OR dma_code IS NULL)\n ORDER BY 1",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": null,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": 120000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "gradientMode": "opacity",
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.2
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "ความขุ่นตามจุดเก็บตัวอย่าง",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT event_ts AS time, point_code AS metric, max_turbidity AS value\n  FROM mart.v_quality_trend_1h\n WHERE $__timeFilter(event_ts) AND area_code IN ($area) AND (dma_code IN ($dma) OR dma_code IS NULL)\n ORDER BY 1",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": null,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": 120000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "gradientMode": "opacity",
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 4
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "table",
+      "title": "คุณภาพน้ำรายวันตามจุดเก็บตัวอย่าง",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT full_date                                 AS \"วันที่\",\n       point_code                                 AS \"จุดเก็บตัวอย่าง\",\n       point_type                                 AS \"ตำแหน่ง\",\n       dma_code                                   AS \"DMA\",\n       round(distance_from_station_km::numeric, 1) AS \"ระยะจากสถานี กม.\",\n       sample_count                               AS \"จำนวนตัวอย่าง\",\n       round(avg_chlorine_mg_l::numeric, 2)       AS \"คลอรีนเฉลี่ย\",\n       round(min_chlorine_mg_l::numeric, 2)       AS \"คลอรีนต่ำสุด\",\n       round(avg_turbidity_ntu::numeric, 2)       AS \"ความขุ่นเฉลี่ย\",\n       round(max_turbidity_ntu::numeric, 2)       AS \"ความขุ่นสูงสุด\",\n       round(avg_ph::numeric, 2)                  AS \"pH เฉลี่ย\",\n       round(avg_conductivity_us_cm::numeric, 0)  AS \"conductivity\",\n       round(chlorine_compliance_pct::numeric, 1) AS \"คลอรีนผ่าน %\",\n       round(turbidity_compliance_pct::numeric, 1) AS \"ความขุ่นผ่าน %\",\n       round(overall_compliance_pct::numeric, 1)  AS \"ผ่านรวม %\",\n       violation_count                            AS \"ครั้งที่ไม่ผ่าน\",\n       worst_violation                            AS \"ปัญหาหลัก\",\n       compliance_band                            AS \"ระดับ\"\n  FROM mart.water_quality_daily\n WHERE area_code IN ($area) AND (dma_code IN ($dma) OR dma_code IS NULL)\n ORDER BY full_date DESC, overall_compliance_pct",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ระดับ"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "CRITICAL": {
+                        "color": "red",
+                        "index": 0,
+                        "text": "วิกฤต"
+                      },
+                      "HIGH": {
+                        "color": "orange",
+                        "index": 1,
+                        "text": "สูง"
+                      },
+                      "MEDIUM": {
+                        "color": "yellow",
+                        "index": 2,
+                        "text": "กลาง"
+                      },
+                      "LOW": {
+                        "color": "green",
+                        "index": 3,
+                        "text": "ต่ำ"
+                      },
+                      "POOR": {
+                        "color": "orange",
+                        "index": 4,
+                        "text": "ต้องปรับปรุง"
+                      },
+                      "ACCEPTABLE": {
+                        "color": "yellow",
+                        "index": 5,
+                        "text": "พอใช้"
+                      },
+                      "GOOD": {
+                        "color": "green",
+                        "index": 6,
+                        "text": "ดี"
+                      },
+                      "EXCELLENT": {
+                        "color": "green",
+                        "index": 7,
+                        "text": "ดีมาก"
+                      },
+                      "MARGINAL": {
+                        "color": "orange",
+                        "index": 8,
+                        "text": "เริ่มมีปัญหา"
+                      },
+                      "COMPLIANT": {
+                        "color": "green",
+                        "index": 9,
+                        "text": "ผ่านเกณฑ์"
+                      },
+                      "MINOR_DEVIATION": {
+                        "color": "yellow",
+                        "index": 10,
+                        "text": "เบี่ยงเบนเล็กน้อย"
+                      },
+                      "NON_COMPLIANT": {
+                        "color": "orange",
+                        "index": 11,
+                        "text": "ไม่ผ่านเกณฑ์"
+                      },
+                      "NO_DATA": {
+                        "color": "text",
+                        "index": 12,
+                        "text": "ไม่มีข้อมูล"
+                      },
+                      "NONE": {
+                        "color": "green",
+                        "index": 13,
+                        "text": "ปกติ"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "คลอรีนต่ำสุด"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.2
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ความขุ่นสูงสุด"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 1
+                    },
+                    {
+                      "color": "red",
+                      "value": 4
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ผ่านรวม %"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 80
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 95
+                    },
+                    {
+                      "color": "green",
+                      "value": 99
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "table",
+      "title": "ระดับบริการรายวันต่อโซน",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT full_date                                      AS \"วันที่\",\n       dma_code                                        AS \"DMA\",\n       connection_count                                AS \"ผู้ใช้ (ราย)\",\n       round(pressure_compliance_pct::numeric, 1)     AS \"แรงดันผ่าน %\",\n       round(avg_pressure_bar::numeric, 2)            AS \"แรงดันเฉลี่ย bar\",\n       round(min_pressure_bar::numeric, 2)            AS \"แรงดันต่ำสุด bar\",\n       service_min_pressure_bar                        AS \"เกณฑ์ bar\",\n       round(low_pressure_minutes::numeric, 0)        AS \"นาทีที่แรงดันต่ำ\",\n       supply_hours                                    AS \"ชม.จ่ายน้ำได้\",\n       round(continuity_pct::numeric, 1)              AS \"ต่อเนื่อง %\",\n       interruption_count                              AS \"ครั้งที่กระทบบริการ\",\n       round(connection_hours_lost::numeric, 0)       AS \"ชม.-ราย ที่เสียไป\",\n       round(reservoir_min_pct_full::numeric, 0)      AS \"ถังน้ำต่ำสุด %\",\n       round(reservoir_min_hours_storage::numeric, 1) AS \"สำรองต่ำสุด ชม.\",\n       service_band                                    AS \"ระดับ\"\n  FROM mart.service_level_daily\n WHERE area_code IN ($area) AND dma_code IN ($dma)\n ORDER BY full_date DESC, pressure_compliance_pct",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ระดับ"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "CRITICAL": {
+                        "color": "red",
+                        "index": 0,
+                        "text": "วิกฤต"
+                      },
+                      "HIGH": {
+                        "color": "orange",
+                        "index": 1,
+                        "text": "สูง"
+                      },
+                      "MEDIUM": {
+                        "color": "yellow",
+                        "index": 2,
+                        "text": "กลาง"
+                      },
+                      "LOW": {
+                        "color": "green",
+                        "index": 3,
+                        "text": "ต่ำ"
+                      },
+                      "POOR": {
+                        "color": "orange",
+                        "index": 4,
+                        "text": "ต้องปรับปรุง"
+                      },
+                      "ACCEPTABLE": {
+                        "color": "yellow",
+                        "index": 5,
+                        "text": "พอใช้"
+                      },
+                      "GOOD": {
+                        "color": "green",
+                        "index": 6,
+                        "text": "ดี"
+                      },
+                      "EXCELLENT": {
+                        "color": "green",
+                        "index": 7,
+                        "text": "ดีมาก"
+                      },
+                      "MARGINAL": {
+                        "color": "orange",
+                        "index": 8,
+                        "text": "เริ่มมีปัญหา"
+                      },
+                      "COMPLIANT": {
+                        "color": "green",
+                        "index": 9,
+                        "text": "ผ่านเกณฑ์"
+                      },
+                      "MINOR_DEVIATION": {
+                        "color": "yellow",
+                        "index": 10,
+                        "text": "เบี่ยงเบนเล็กน้อย"
+                      },
+                      "NON_COMPLIANT": {
+                        "color": "orange",
+                        "index": 11,
+                        "text": "ไม่ผ่านเกณฑ์"
+                      },
+                      "NO_DATA": {
+                        "color": "text",
+                        "index": 12,
+                        "text": "ไม่มีข้อมูล"
+                      },
+                      "NONE": {
+                        "color": "green",
+                        "index": 13,
+                        "text": "ปกติ"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "แรงดันผ่าน %"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 80
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 95
+                    },
+                    {
+                      "color": "green",
+                      "value": 99
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ต่อเนื่อง %"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 80
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 95
+                    },
+                    {
+                      "color": "green",
+                      "value": 99
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ถังน้ำต่ำสุด %"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 20
+                    },
+                    {
+                      "color": "green",
+                      "value": 40
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

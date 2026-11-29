@@ -1,0 +1,14 @@
+{
+  "name": "scada-simulator",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Multi-plant pump SCADA simulator with degradation, failure lifecycle and dirty-data injection",
+  "main": "index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "mqtt": "^5.16.1"
+  }
+}

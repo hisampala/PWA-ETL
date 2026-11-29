@@ -1,0 +1,25 @@
+# Datasource ชี้ไปที่ TimescaleDB โดยตรง
+# Grafana query ที่ชั้น mart/dw เท่านั้น ไม่แตะ raw เพื่อไม่ให้ dashboard ไปทำ transform เอง
+apiVersion: 1
+
+datasources:
+  - name: TimescaleDB
+    uid: timescaledb
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: timescaledb:5432
+    user: ${PGUSER}
+    database: ${PGDATABASE}
+    isDefault: true
+    editable: true
+    jsonData:
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: true
+      maxOpenConns: 10
+      maxIdleConns: 5
+      connMaxLifetime: 14400
+      # ใช้ time zone ของโรงงานเพื่อให้ขอบวัน/กะตรงกับที่ ETL คำนวณ
+      timeInterval: 2s
+    secureJsonData:
+      password: ${PGPASSWORD}

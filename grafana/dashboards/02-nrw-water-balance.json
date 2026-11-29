@@ -1,0 +1,1501 @@
+{
+  "uid": "water-nrw",
+  "title": "02 · น้ำสูญเสียและ water balance (NRW)",
+  "description": "mart.nrw_daily คำนวณตามโครงสร้าง water balance ของ IWA รวมถึง UARL, ILI และ Minimum Night Flow ส่วนการจัดอันดับโซนที่ควรสำรวจคำนวณด้วย Python (etl/etl/jobs/insights.py)",
+  "tags": [
+    "water",
+    "etl",
+    "nrw"
+  ],
+  "timezone": "Asia/Bangkok",
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "version": 1,
+  "weekStart": "monday",
+  "time": {
+    "from": "now-14d",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "2s",
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m"
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "area",
+        "label": "เขตจ่ายน้ำ",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "timescaledb"
+        },
+        "query": "SELECT area_code FROM dw.dim_service_area ORDER BY 1",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "sort": 1
+      },
+      {
+        "name": "dma",
+        "label": "DMA",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "timescaledb"
+        },
+        "query": "SELECT d.dma_code FROM dw.dim_dma d JOIN dw.dim_service_area a ON a.area_sk = d.area_sk WHERE a.area_code IN ($area) ORDER BY 1",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "sort": 1
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "type": "gauge",
+      "title": "NRW วันนี้ (เฉลี่ยทุกโซน)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT avg(nrw_pct) AS v FROM mart.nrw_daily\n WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 50,
+          "decimals": 1,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 15
+              },
+              {
+                "color": "orange",
+                "value": 25
+              },
+              {
+                "color": "red",
+                "value": 35
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "gauge",
+      "title": "ILI เฉลี่ย",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT avg(ili) AS v FROM mart.nrw_daily\n WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "max": 12,
+          "decimals": 2,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 2
+              },
+              {
+                "color": "orange",
+                "value": 4
+              },
+              {
+                "color": "red",
+                "value": 8
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "น้ำรั่วจริงวันนี้",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(real_loss_m3) AS v FROM mart.nrw_daily\n WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto",
+        "showPercentChange": false,
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": null,
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "มูลค่ารายได้ที่หายไปวันนี้ (บาท)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(water_value_lost_thb) AS v FROM mart.nrw_daily\n WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto",
+        "showPercentChange": false,
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": null,
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1000
+              },
+              {
+                "color": "red",
+                "value": 5000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "ต้นทุนที่จ่ายไปกับน้ำสูญเสีย (บาท)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(total_loss_cost_thb) AS v FROM mart.nrw_daily\n WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto",
+        "showPercentChange": false,
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": null,
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1000
+              },
+              {
+                "color": "red",
+                "value": 5000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "ค่าไฟที่ใช้สูบน้ำที่รั่วทิ้ง (kWh)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(energy_lost_kwh) AS v FROM mart.nrw_daily\n WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto",
+        "showPercentChange": false,
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "decimals": 1,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "table",
+      "title": "water balance รายวันต่อโซน (ตามโครงสร้าง IWA)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT full_date                                AS \"วันที่\",\n       dma_code                                  AS \"DMA\",\n       customer_profile                          AS \"ประเภทผู้ใช้\",\n       connection_count                          AS \"ผู้ใช้ (ราย)\",\n       round(system_input_m3::numeric, 1)        AS \"น้ำเข้าโซน m³\",\n       round(billed_m3::numeric, 1)              AS \"น้ำที่ขายได้ m³\",\n       round(unbilled_authorized_m3::numeric, 1) AS \"ใช้ถูกต้องแต่ไม่เก็บเงิน m³\",\n       round(apparent_loss_m3::numeric, 1)       AS \"สูญเสียเชิงพาณิชย์ m³\",\n       round(real_loss_m3::numeric, 1)           AS \"น้ำรั่วจริง m³\",\n       round(nrw_pct::numeric, 1)                AS \"NRW %\",\n       nrw_target_pct                            AS \"เป้า %\",\n       round(vs_target_pp::numeric, 1)           AS \"ห่างเป้า (pp)\",\n       round(ili::numeric, 2)                    AS \"ILI\",\n       round(real_loss_l_conn_day::numeric, 1)   AS \"ลิตร/ราย/วัน\",\n       round(real_loss_m3_km_day::numeric, 2)    AS \"m³/กม./วัน\",\n       round(mnf_m3h::numeric, 2)                AS \"MNF m³/h\",\n       round(net_night_flow_m3h::numeric, 2)     AS \"น้ำรั่วกลางคืน m³/h\",\n       round(specific_energy_kwh_m3::numeric, 3) AS \"kWh/m³\",\n       performance_band                          AS \"ระดับ\"\n  FROM mart.nrw_daily\n WHERE area_code IN ($area) AND dma_code IN ($dma)\n ORDER BY full_date DESC, nrw_pct DESC",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ระดับ"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "CRITICAL": {
+                        "color": "red",
+                        "index": 0,
+                        "text": "วิกฤต"
+                      },
+                      "HIGH": {
+                        "color": "orange",
+                        "index": 1,
+                        "text": "สูง"
+                      },
+                      "MEDIUM": {
+                        "color": "yellow",
+                        "index": 2,
+                        "text": "กลาง"
+                      },
+                      "LOW": {
+                        "color": "green",
+                        "index": 3,
+                        "text": "ต่ำ"
+                      },
+                      "POOR": {
+                        "color": "orange",
+                        "index": 4,
+                        "text": "ต้องปรับปรุง"
+                      },
+                      "ACCEPTABLE": {
+                        "color": "yellow",
+                        "index": 5,
+                        "text": "พอใช้"
+                      },
+                      "GOOD": {
+                        "color": "green",
+                        "index": 6,
+                        "text": "ดี"
+                      },
+                      "EXCELLENT": {
+                        "color": "green",
+                        "index": 7,
+                        "text": "ดีมาก"
+                      },
+                      "MARGINAL": {
+                        "color": "orange",
+                        "index": 8,
+                        "text": "เริ่มมีปัญหา"
+                      },
+                      "COMPLIANT": {
+                        "color": "green",
+                        "index": 9,
+                        "text": "ผ่านเกณฑ์"
+                      },
+                      "MINOR_DEVIATION": {
+                        "color": "yellow",
+                        "index": 10,
+                        "text": "เบี่ยงเบนเล็กน้อย"
+                      },
+                      "NON_COMPLIANT": {
+                        "color": "orange",
+                        "index": 11,
+                        "text": "ไม่ผ่านเกณฑ์"
+                      },
+                      "NO_DATA": {
+                        "color": "text",
+                        "index": 12,
+                        "text": "ไม่มีข้อมูล"
+                      },
+                      "NONE": {
+                        "color": "green",
+                        "index": 13,
+                        "text": "ปกติ"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "NRW %"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 15
+                    },
+                    {
+                      "color": "orange",
+                      "value": 25
+                    },
+                    {
+                      "color": "red",
+                      "value": 35
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ILI"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 2
+                    },
+                    {
+                      "color": "orange",
+                      "value": 4
+                    },
+                    {
+                      "color": "red",
+                      "value": 8
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ห่างเป้า (pp)"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 0
+                    },
+                    {
+                      "color": "red",
+                      "value": 5
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "องค์ประกอบ water balance ของแต่ละโซน (วันนี้)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT dma_code                        AS \"DMA\",\n       billed_m3                        AS \"น้ำที่ขายได้\",\n       unbilled_authorized_m3           AS \"ใช้ถูกต้องแต่ไม่เก็บเงิน\",\n       apparent_loss_m3                 AS \"สูญเสียเชิงพาณิชย์\",\n       real_loss_m3                     AS \"น้ำรั่วจริง\"\n  FROM mart.nrw_daily\n WHERE full_date = current_date AND area_code IN ($area) AND dma_code IN ($dma)\n ORDER BY dma_code",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "orientation": "auto",
+        "xTickLabelRotation": -30,
+        "stacking": "normal",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": null,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 80
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "แนวโน้ม NRW รายวันต่อโซน",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT full_date::timestamptz AS time, dma_code AS metric, nrw_pct AS value\n  FROM mart.nrw_daily\n WHERE $__timeFilter(full_date::timestamptz) AND area_code IN ($area) AND dma_code IN ($dma)\n ORDER BY 1",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": 120000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "gradientMode": "opacity"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "น้ำไหลกลางคืนสุทธิ (ตัวชี้น้ำรั่วในเส้นท่อ)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT event_ts AS time, dma_code AS metric, net_night_flow_m3h AS value\n  FROM mart.v_dma_trend_1h\n WHERE $__timeFilter(event_ts) AND area_code IN ($area) AND dma_code IN ($dma)\n ORDER BY 1",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": null,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": 120000,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "gradientMode": "opacity"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "table",
+      "title": "โซนที่ควรส่งทีมสำรวจหาท่อรั่วก่อน",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 22,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT dma_code                                AS \"DMA\",\n       dma_name                                 AS \"ชื่อโซน\",\n       priority_band                            AS \"ความเร่งด่วน\",\n       round(priority_score::numeric, 1)        AS \"คะแนน\",\n       round(nrw_pct::numeric, 1)               AS \"NRW %\",\n       round(ili::numeric, 2)                   AS \"ILI\",\n       round(real_loss_m3_day::numeric, 1)      AS \"น้ำรั่ว m³/วัน\",\n       round(real_loss_l_conn_day::numeric, 1)  AS \"ลิตร/ราย/วัน\",\n       round(net_night_flow_m3h::numeric, 2)    AS \"น้ำรั่วกลางคืน m³/h\",\n       round(mnf_slope_m3h_day::numeric, 3)     AS \"แนวโน้ม/วัน\",\n       burst_suspected                          AS \"สงสัยท่อแตก\",\n       open_leak_wo_count                       AS \"ใบสั่งงานเปิด\",\n       days_since_last_repair                   AS \"วันจากการซ่อมล่าสุด\",\n       round(recoverable_m3_day::numeric, 1)    AS \"กู้คืนได้ m³/วัน\",\n       round(recoverable_thb_year::numeric, 0)  AS \"คุ้มค่า บาท/ปี\",\n       recommended_action                       AS \"ข้อเสนอแนะ\"\n  FROM mart.leakage_candidates\n WHERE area_code IN ($area) AND dma_code IN ($dma)\n ORDER BY priority_score DESC",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ความเร่งด่วน"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "CRITICAL": {
+                        "color": "red",
+                        "index": 0,
+                        "text": "วิกฤต"
+                      },
+                      "HIGH": {
+                        "color": "orange",
+                        "index": 1,
+                        "text": "สูง"
+                      },
+                      "MEDIUM": {
+                        "color": "yellow",
+                        "index": 2,
+                        "text": "กลาง"
+                      },
+                      "LOW": {
+                        "color": "green",
+                        "index": 3,
+                        "text": "ต่ำ"
+                      },
+                      "POOR": {
+                        "color": "orange",
+                        "index": 4,
+                        "text": "ต้องปรับปรุง"
+                      },
+                      "ACCEPTABLE": {
+                        "color": "yellow",
+                        "index": 5,
+                        "text": "พอใช้"
+                      },
+                      "GOOD": {
+                        "color": "green",
+                        "index": 6,
+                        "text": "ดี"
+                      },
+                      "EXCELLENT": {
+                        "color": "green",
+                        "index": 7,
+                        "text": "ดีมาก"
+                      },
+                      "MARGINAL": {
+                        "color": "orange",
+                        "index": 8,
+                        "text": "เริ่มมีปัญหา"
+                      },
+                      "COMPLIANT": {
+                        "color": "green",
+                        "index": 9,
+                        "text": "ผ่านเกณฑ์"
+                      },
+                      "MINOR_DEVIATION": {
+                        "color": "yellow",
+                        "index": 10,
+                        "text": "เบี่ยงเบนเล็กน้อย"
+                      },
+                      "NON_COMPLIANT": {
+                        "color": "orange",
+                        "index": 11,
+                        "text": "ไม่ผ่านเกณฑ์"
+                      },
+                      "NO_DATA": {
+                        "color": "text",
+                        "index": 12,
+                        "text": "ไม่มีข้อมูล"
+                      },
+                      "NONE": {
+                        "color": "green",
+                        "index": 13,
+                        "text": "ปกติ"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "คะแนน"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 30
+                    },
+                    {
+                      "color": "orange",
+                      "value": 50
+                    },
+                    {
+                      "color": "red",
+                      "value": 70
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ILI"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 2
+                    },
+                    {
+                      "color": "orange",
+                      "value": 4
+                    },
+                    {
+                      "color": "red",
+                      "value": 8
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "คุ้มค่า บาท/ปี"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 100000
+                    },
+                    {
+                      "color": "green",
+                      "value": 500000
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "table",
+      "title": "ผู้ใช้น้ำที่น่าจะมีท่อรั่วในบ้าน (จากมาตร AMI)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "timescaledb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "timescaledb"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT meter_code                                      AS \"มาตร\",\n       dma_code                                         AS \"DMA\",\n       customer_type                                    AS \"ประเภท\",\n       meter_size_mm                                    AS \"ขนาด mm\",\n       issue_band                                       AS \"ระดับ\",\n       issue_code                                        AS \"ปัญหา\",\n       round(min_night_flow_lph::numeric, 1)            AS \"น้ำไหลกลางคืน L/h\",\n       round(estimated_leak_m3_day::numeric, 3)         AS \"รั่วประมาณ m³/วัน\",\n       round(estimated_bill_impact_thb_month::numeric, 0) AS \"ค่าน้ำที่เพิ่ม บาท/เดือน\",\n       continuous_flow_hours                            AS \"ชม.ไหลต่อเนื่อง\",\n       zero_hours                                       AS \"ชม.ไม่ไหล\",\n       reverse_flow_hours                               AS \"ชม.ไหลย้อน\",\n       round(avg_m3_day::numeric, 2)                    AS \"ใช้เฉลี่ย m³/วัน\",\n       round(battery_pct::numeric, 0)                   AS \"แบต %\",\n       recommended_action                               AS \"สิ่งที่ควรทำ\"\n  FROM mart.customer_meter_insight\n WHERE area_code IN ($area) AND dma_code IN ($dma) AND issue_code <> 'OK'\n ORDER BY CASE issue_band WHEN 'HIGH' THEN 0 WHEN 'MEDIUM' THEN 1 ELSE 2 END,\n          estimated_leak_m3_day DESC NULLS LAST",
+          "editorMode": "code",
+          "sql": {
+            "columns": [],
+            "groupBy": [],
+            "limit": 50
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false,
+          "fields": ""
+        },
+        "sortBy": [],
+        "enablePagination": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ระดับ"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "CRITICAL": {
+                        "color": "red",
+                        "index": 0,
+                        "text": "วิกฤต"
+                      },
+                      "HIGH": {
+                        "color": "orange",
+                        "index": 1,
+                        "text": "สูง"
+                      },
+                      "MEDIUM": {
+                        "color": "yellow",
+                        "index": 2,
+                        "text": "กลาง"
+                      },
+                      "LOW": {
+                        "color": "green",
+                        "index": 3,
+                        "text": "ต่ำ"
+                      },
+                      "POOR": {
+                        "color": "orange",
+                        "index": 4,
+                        "text": "ต้องปรับปรุง"
+                      },
+                      "ACCEPTABLE": {
+                        "color": "yellow",
+                        "index": 5,
+                        "text": "พอใช้"
+                      },
+                      "GOOD": {
+                        "color": "green",
+                        "index": 6,
+                        "text": "ดี"
+                      },
+                      "EXCELLENT": {
+                        "color": "green",
+                        "index": 7,
+                        "text": "ดีมาก"
+                      },
+                      "MARGINAL": {
+                        "color": "orange",
+                        "index": 8,
+                        "text": "เริ่มมีปัญหา"
+                      },
+                      "COMPLIANT": {
+                        "color": "green",
+                        "index": 9,
+                        "text": "ผ่านเกณฑ์"
+                      },
+                      "MINOR_DEVIATION": {
+                        "color": "yellow",
+                        "index": 10,
+                        "text": "เบี่ยงเบนเล็กน้อย"
+                      },
+                      "NON_COMPLIANT": {
+                        "color": "orange",
+                        "index": 11,
+                        "text": "ไม่ผ่านเกณฑ์"
+                      },
+                      "NO_DATA": {
+                        "color": "text",
+                        "index": 12,
+                        "text": "ไม่มีข้อมูล"
+                      },
+                      "NONE": {
+                        "color": "green",
+                        "index": 13,
+                        "text": "ปกติ"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "น้ำไหลกลางคืน L/h"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 2
+                    },
+                    {
+                      "color": "red",
+                      "value": 8
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

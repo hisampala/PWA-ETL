@@ -1,0 +1,275 @@
+# สถาปัตยกรรมทั้งระบบ
+#
+#   simulator (Node.js)         จำลองการประปา 6 เขตจ่ายน้ำ / 100 DMA / 300 เครื่องสูบ
+#                               4,000 มาตร AMI / 200 จุดเก็บตัวอย่าง (ปรับด้วย DMA_COUNT)
+#                               พร้อมน้ำรั่ว ท่อแตก คุณภาพน้ำ มาตรผู้ใช้ และข้อมูลสกปรก
+#        │ MQTT
+#   mqtt5 (Mosquitto)           message broker
+#        │
+#   node-red                    รับจาก MQTT รวมเป็น batch เขียนลง schema raw ตามดิบ
+#        │
+#   timescaledb                 raw → stg → dw (star schema) → mart
+#        │                      ↑
+#   etl (Python + APScheduler)  เจ้าของ transform ทั้งหมด: ตรวจคุณภาพ, SCD2, fact,
+#                               water balance (NRW/ILI/MNF), data mart
+#        │
+#   grafana                     dashboard เรียลไทม์ อ่านจาก schema mart เท่านั้น
+#   pgweb                       เครื่องมือดู schema และรัน query สำหรับงาน dev (read-only)
+
+name: scada-etl
+
+services:
+  mqtt5:
+    image: eclipse-mosquitto:2
+    container_name: scada-mqtt
+    restart: unless-stopped
+    ports:
+      - "${MQTT_PORT:-1883}:1883"
+      - "${MQTT_WS_PORT:-9001}:9001"
+    networks: [etl-net]
+    volumes:
+      - ./config:/mosquitto/config:rw
+      - ./data:/mosquitto/data:rw
+      - ./log:/mosquitto/log:rw
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h localhost -p 1883 -u $$MQTT_USER -P $$MQTT_PASS -t '$$SYS/#' -C 1 -W 3 || exit 1"]
+      interval: 20s
+      timeout: 6s
+      retries: 5
+      start_period: 10s
+    environment:
+      MQTT_USER: ${MQTT_USER:-myuser}
+      MQTT_PASS: ${MQTT_PASS:-mypassword}
+
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    container_name: scada-timescaledb
+    restart: unless-stopped
+    ports:
+      - "${PGPORT:-5432}:5432"
+    networks: [etl-net]
+    environment:
+      POSTGRES_USER: ${PGUSER:-scada_user}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-scada_password}
+      POSTGRES_DB: ${PGDATABASE:-scada_db}
+      TZ: ${TZ:-Asia/Bangkok}
+    volumes:
+      - ./timescaledb_data:/var/lib/postgresql/data
+      - ./timescaledb/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    command:
+      # ตั้งค่าให้เหมาะกับ time-series workload ขนาดเล็กบนเครื่อง dev
+      - postgres
+      - -c
+      # pg_stat_statements จำเป็นเพราะเครื่องนี้ CPU อิ่มตัว เวลาที่เห็นใน
+      # ops.etl_run เป็นเวลารอคิว ไม่ใช่ต้นทุนของคำสั่ง ถ้าไม่มีส่วนขยายนี้
+      # ต้องสุ่ม pg_stat_activity ซึ่งหยาบเกินกว่าจะแยกต้นทุนรายคำสั่งได้
+      # วัดเมื่อ 2026-11-28: คำสั่งเดียวกันใช้ 23 ms บนเครื่องว่าง
+      # แต่ใช้ 1,400-4,800 ms ตอนระบบเดินอยู่
+      - shared_preload_libraries=timescaledb,pg_stat_statements
+      - -c
+      - pg_stat_statements.max=5000
+      - -c
+      - pg_stat_statements.track=top
+      - -c
+      - max_connections=200
+      - -c
+      # 512MB เล็กเกินไปสำหรับฐานข้อมูลที่โตเป็น 8 GB แล้ว
+      # วัดเมื่อ 2026-11-28: pg_stat_activity ค้างที่ wait_event = DataFileRead
+      # และ cache_hit = 0.9613 ซึ่งต่ำกว่าที่ควรเป็น (>= 0.99)
+      # VM ของ Docker มี 4 GiB และ container ทั้งหมดใช้รวมกันราว 1.4 GiB
+      - shared_buffers=1GB
+      - -c
+      - work_mem=32MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - timescaledb.max_background_workers=12
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PGUSER:-scada_user} -d ${PGDATABASE:-scada_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  node-red:
+    image: nodered/node-red:4.0
+    container_name: scada-node-red
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Asia/Bangkok}
+      NODE_RED_ENABLE_PROJECTS: "false"
+    ports:
+      - "${NODE_RED_PORT:-1880}:1880"
+    networks: [etl-net]
+    volumes:
+      - ./node-red-data:/data
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      mqtt5:
+        condition: service_started
+
+  # จำลองข้อมูลจากหน้างาน ปรับพฤติกรรมได้ทั้งหมดผ่าน environment
+  simulator:
+    build: ./simulator
+    container_name: scada-simulator
+    restart: unless-stopped
+    networks: [etl-net]
+    environment:
+      TZ: ${TZ:-Asia/Bangkok}
+      MQTT_URL: mqtt://mqtt5:1883
+      MQTT_USER: ${MQTT_USER:-myuser}
+      MQTT_PASS: ${MQTT_PASS:-mypassword}
+      # ขนาดระบบที่จำลอง ปุ่มเดียวที่เปลี่ยนภาระของทั้ง stack
+      DMA_COUNT: ${DMA_COUNT:-100}
+      AMI_METERS_PER_DMA: ${AMI_METERS_PER_DMA:-40}
+      # ความถี่ของข้อมูลแต่ละชนิด
+      INTERVAL_MS: ${SIM_INTERVAL_MS:-2000}
+      RESERVOIR_INTERVAL_MS: ${SIM_RESERVOIR_INTERVAL_MS:-10000}
+      QUALITY_INTERVAL_MS: ${SIM_QUALITY_INTERVAL_MS:-60000}
+      AMI_INTERVAL_MS: ${SIM_AMI_INTERVAL_MS:-120000}
+      BILLING_INTERVAL_MS: ${SIM_BILLING_INTERVAL_MS:-120000}
+      # เร่งการเสื่อมสภาพของเครื่องสูบ ให้เห็นวงจรเสีย-ซ่อมในไม่กี่นาที (ตั้ง 1 = เวลาจริง)
+      WEAR_ACCEL: ${SIM_WEAR_ACCEL:-1500}
+      # เร่งการโตของน้ำรั่วในเส้นท่อ ให้เห็นแนวโน้ม MNF ขยับได้ในเวลาสั้น
+      LEAK_ACCEL: ${SIM_LEAK_ACCEL:-1500}
+      # ความแรงของการใส่ข้อมูลสกปรก (0 = ข้อมูลสะอาดสมบูรณ์)
+      CHAOS: ${SIM_CHAOS:-1}
+      DROPOUT_RATE: ${SIM_DROPOUT_RATE:-0.0006}
+      SENSOR_FAULT_RATE: ${SIM_SENSOR_FAULT_RATE:-0.0004}
+    depends_on:
+      mqtt5:
+        condition: service_started
+
+  # หัวใจของ project: ETL ทั้งหมดเขียนด้วย Python
+  etl:
+    build: ./etl
+    container_name: scada-etl
+    restart: unless-stopped
+    networks: [etl-net]
+    environment:
+      TZ: ${TZ:-Asia/Bangkok}
+      PGHOST: timescaledb
+      PGPORT: 5432
+      PGDATABASE: ${PGDATABASE:-scada_db}
+      PGUSER: ${PGUSER:-scada_user}
+      PGPASSWORD: ${PGPASSWORD:-scada_password}
+      LOG_LEVEL: ${ETL_LOG_LEVEL:-INFO}
+      RUN_MIGRATIONS: "true"
+      # ตัวสั่งงาน: apscheduler (ค่าเริ่มต้น) หรือ prefect
+      # ทั้งสองทางใช้ job ชุดเดียวกันและคาบเดียวกัน ต่างกันแค่ตัวสั่งงานและหน้าจอ
+      # เปลี่ยนเป็น prefect แล้วต้องเปิด service prefect-server ด้วย (profile prefect)
+      ORCHESTRATOR: ${ORCHESTRATOR:-apscheduler}
+      PREFECT_API_URL: ${PREFECT_API_URL:-http://prefect-server:4200/api}
+      # เครื่อง 2 vCPU อิ่มตัวที่ 2.07 core จึงต้องกั้นจำนวน flow run ที่รันพร้อมกัน
+      PREFECT_RUN_LIMIT: ${PREFECT_RUN_LIMIT:-4}
+      # Prefect เขียน state ของตัวเองลงที่นี่ container นี้ไม่มี volume ถาวรให้
+      PREFECT_HOME: /tmp/prefect
+      # ขนาด batch ของทุก job ที่เดิน cursor ด้วยเวลา
+      # ต้องมากกว่าจำนวนแถวที่เข้ามาในหนึ่งช่วงเผื่อข้อมูลมาช้า ไม่งั้น cursor เดินช้า
+      # ตั้งสูงชั่วคราวเมื่อต้องไล่ข้อมูลย้อนหลัง แล้วลดกลับเมื่อ lag หมด
+      ETL_BATCH_SIZE: ${ETL_BATCH_SIZE:-5000}
+      # ความถี่ของแต่ละชั้น (วินาที)
+      SCHED_STAGE_SECONDS: ${SCHED_STAGE_SECONDS:-10}
+      SCHED_FACT_SECONDS: ${SCHED_FACT_SECONDS:-10}
+      SCHED_EPISODE_SECONDS: ${SCHED_EPISODE_SECONDS:-60}
+      SCHED_MART_SECONDS: ${SCHED_MART_SECONDS:-300}
+      SCHED_DQ_SECONDS: ${SCHED_DQ_SECONDS:-180}
+      SCHED_DQ_DAILY_SECONDS: ${SCHED_DQ_DAILY_SECONDS:-300}
+      # dimension มีไม่กี่สิบแถว รันถี่ได้ ทำให้ form เห็นผลภายใน 30 วินาที
+      SCHED_DIM_SECONDS: ${SCHED_DIM_SECONDS:-30}
+      # อายุสูงสุดที่ยอมให้ alarm episode เปิดค้าง เมื่ออุปกรณ์เงียบไปทั้งที่ยังเตือน
+      ALARM_EPISODE_MAX_OPEN_HOURS: ${ALARM_EPISODE_MAX_OPEN_HOURS:-12}
+      # เกณฑ์เชิงธุรกิจ
+      ENERGY_BENCHMARK_KWH_M3: ${ENERGY_BENCHMARK_KWH_M3:-0.32}
+      HEALTH_ACTION_THRESHOLD: ${HEALTH_ACTION_THRESHOLD:-55}
+      NIGHT_DAY_FACTOR: ${NIGHT_DAY_FACTOR:-21}
+      MNF_START_HOUR: ${MNF_START_HOUR:-1}
+      MNF_END_HOUR: ${MNF_END_HOUR:-4}
+    volumes:
+      # map source เข้าไปด้วย เพื่อให้แก้ job แล้ว restart container เห็นผลทันทีตอน dev
+      - ./etl/etl:/app/etl:ro
+      - ./etl/sql:/app/sql:ro
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+
+  # เครื่องมือดู database บน browser สำหรับงาน dev และตรวจข้อมูล
+  # เบา (~30MB) ไม่ต้อง login และเปิด query editor ได้ทันที
+  pgweb:
+    image: sosedoff/pgweb:0.16.2
+    container_name: scada-pgweb
+    restart: unless-stopped
+    ports:
+      # ผูกกับ 127.0.0.1 เท่านั้น ไม่เปิดออกเครือข่าย
+      # เพราะ pgweb ไม่มีระบบ login และเชื่อมต่อฐานข้อมูลด้วยสิทธิ์เต็ม
+      - "127.0.0.1:${PGWEB_PORT:-8081}:8081"
+    networks: [etl-net]
+    environment:
+      TZ: ${TZ:-Asia/Bangkok}
+      DATABASE_URL: postgres://${PGUSER:-scada_user}:${PGPASSWORD:-scada_password}@timescaledb:5432/${PGDATABASE:-scada_db}?sslmode=disable
+    # ค่าเริ่มต้นเป็น read-only เพราะเป็นเครื่องมือ "ดู" ข้อมูล
+    # การแก้ตารางมือเปล่าจะทำให้ mart ที่คำนวณไว้ไม่ตรงกับ fact แบบเงียบ ๆ
+    # ถ้าต้องการสิทธิ์เขียน ตั้ง PGWEB_FLAGS= (ค่าว่าง) ใน .env
+    command: --bind=0.0.0.0 --listen=8081 ${PGWEB_FLAGS---readonly}
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: scada-grafana
+    restart: unless-stopped
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    networks: [etl-net]
+    environment:
+      TZ: ${TZ:-Asia/Bangkok}
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_DEFAULT_THEME: dark
+      GF_DASHBOARDS_MIN_REFRESH_INTERVAL: 2s
+      GF_FEATURE_TOGGLES_ENABLE: tableNextGen
+      # ส่งต่อให้ provisioning ไฟล์ datasource ใช้
+      PGUSER: ${PGUSER:-scada_user}
+      PGPASSWORD: ${PGPASSWORD:-scada_password}
+      PGDATABASE: ${PGDATABASE:-scada_db}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+
+  # หน้าจอและ API ของ Prefect — ปิดอยู่โดยค่าเริ่มต้น
+  # เปิดด้วย `make prefect` (profile) เพราะกินทรัพยากรเพิ่มบนเครื่อง 2 vCPU
+  # ถ้าไม่เปิด service นี้ Prefect ยังรันได้ด้วย API แบบ ephemeral แต่ไม่มี UI
+  prefect-server:
+    image: prefecthq/prefect:3.9.5-python3.12
+    container_name: scada-prefect
+    restart: unless-stopped
+    networks: [etl-net]
+    profiles: ["prefect"]
+    command: ["prefect", "server", "start", "--host", "0.0.0.0", "--port", "4200"]
+    environment:
+      TZ: ${TZ:-Asia/Bangkok}
+      PREFECT_HOME: /data
+      # SQLite พอสำหรับงานขนาดนี้ และไม่แย่ connection กับ TimescaleDB
+      # ซึ่งเป็นคอขวดจริงของเครื่องนี้
+      PREFECT_API_DATABASE_CONNECTION_URL: sqlite+aiosqlite:////data/prefect.db
+      PREFECT_UI_API_URL: http://localhost:${PREFECT_PORT:-4200}/api
+      # เก็บประวัติ flow run ไว้เท่านี้ ไม่งั้น SQLite โตไม่มีที่สิ้นสุด
+      PREFECT_API_LOG_RETENTION_DAYS: ${PREFECT_LOG_RETENTION_DAYS:-7}
+    volumes:
+      - prefect_data:/data
+    ports:
+      - "${PREFECT_PORT:-4200}:4200"
+
+networks:
+  etl-net:
+    driver: bridge
+
+volumes:
+  grafana_data:
+  prefect_data:

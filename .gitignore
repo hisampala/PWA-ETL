@@ -1,0 +1,19 @@
+.env
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+
+# ข้อมูล runtime ของแต่ละเครื่อง ไม่ควรเข้า repo
+timescaledb_data/
+data/mosquitto.db
+log/
+node-red-data/.config.*
+node-red-data/.flows*
+node-red-data/flows_cred.json
+node-red-data/node_modules/
+node-red-data/package-lock.json
+node-red-data/.npm/
+
+# ไฟล์รหัสผ่านของ broker สร้างใหม่ได้ด้วย mosquitto_passwd ไม่ควรเข้า repo
+config/pwfile

@@ -1,0 +1,297 @@
+[
+    {
+        "id": "51439c01d8aadff5",
+        "type": "tab",
+        "label": "Rcv MQTT5 Dataflow ",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "573e160a79550ec8",
+        "type": "mqtt-broker",
+        "z": "51439c01d8aadff5",
+        "name": "MQTT-ETL",
+        "broker": "mqtt5",
+        "port": 1883,
+        "clientid": "1",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "c9c40b1c23399581",
+        "type": "postgreSQLConfig",
+        "name": "",
+        "host": "timescaledb",
+        "hostFieldType": "str",
+        "port": 5432,
+        "portFieldType": "num",
+        "database": "scada_db",
+        "databaseFieldType": "str",
+        "ssl": "false",
+        "sslFieldType": "bool",
+        "applicationName": "",
+        "applicationNameType": "str",
+        "max": 10,
+        "maxFieldType": "num",
+        "idle": 1000,
+        "idleFieldType": "num",
+        "connectionTimeout": 10000,
+        "connectionTimeoutFieldType": "num",
+        "userFieldType": "cred",
+        "userEnv": "",
+        "passwordFieldType": "cred",
+        "passwordEnv": ""
+    },
+    {
+        "id": "fdeac718bfbce1ee",
+        "type": "ui-base",
+        "name": "My Dashboard",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "e371909a9639ebd9",
+        "type": "ui-theme",
+        "name": "Default Theme",
+        "colors": {
+            "surface": "#fcfcfd",
+            "primary": "#0d74ce",
+            "bgPage": "#f9f9fb",
+            "groupBg": "#ffffff",
+            "groupOutline": "#d9d9e0"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "5e99deba792915f2",
+        "type": "ui-page",
+        "name": "Page 1",
+        "ui": "fdeac718bfbce1ee",
+        "path": "/page1",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "e371909a9639ebd9",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Small Desktop",
+                "px": 768,
+                "cols": 9
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "tabs": [],
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "894361ae4fdabb22",
+        "type": "ui-group",
+        "name": "Group 1",
+        "page": "5e99deba792915f2",
+        "width": 6,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "b2f265223252f487",
+        "type": "mqtt in",
+        "z": "51439c01d8aadff5",
+        "name": "rcv-data",
+        "topic": "scada/#",
+        "qos": "2",
+        "datatype": "auto-detect",
+        "broker": "573e160a79550ec8",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 120,
+        "y": 540,
+        "wires": [
+            [
+                "e563396f666e2767",
+                "d21f42d90a85d76e",
+                "7581f9d7570e205b"
+            ]
+        ]
+    },
+    {
+        "id": "d21f42d90a85d76e",
+        "type": "debug",
+        "z": "51439c01d8aadff5",
+        "name": "PrintData",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 360,
+        "y": 480,
+        "wires": []
+    },
+    {
+        "id": "2eaa736efb42c084",
+        "type": "postgresql",
+        "z": "51439c01d8aadff5",
+        "name": "save data",
+        "query": "SELECT * FROM ;",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 580,
+        "y": 380,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "e563396f666e2767",
+        "type": "function",
+        "z": "51439c01d8aadff5",
+        "name": "Qry Insert Data",
+        "func": "const d = msg.payload;\n\nmsg.query = `\n  INSERT INTO pump_telemetry \n  (time, device_id, status, alarm, pressure_bar, flow_rate_lpm, motor_temp_c, current_amp, vibration_mms)\n  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);\n`;\n\nmsg.params = [\n    d.timestamp,\n    d.device_id,\n    d.status,\n    d.alarm,\n    d.pressure_bar,\n    d.flow_rate_lpm,\n    d.motor_temp_c,\n    d.current_amp,\n    d.vibration_mms\n];\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 360,
+        "y": 380,
+        "wires": [
+            [
+                "2eaa736efb42c084"
+            ]
+        ]
+    },
+    {
+        "id": "7581f9d7570e205b",
+        "type": "ui-chart",
+        "z": "51439c01d8aadff5",
+        "group": "894361ae4fdabb22",
+        "name": "",
+        "label": "chart",
+        "order": 1,
+        "chartType": "area",
+        "category": "device_id",
+        "categoryType": "property",
+        "xAxisLabel": "",
+        "xAxisProperty": "timestamp",
+        "xAxisPropertyType": "property",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "flow_rate_lpm",
+        "yAxisPropertyType": "property",
+        "ymin": "",
+        "ymax": "",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "circle",
+        "pointRadius": 4,
+        "showLegend": true,
+        "removeOlder": 1,
+        "removeOlderUnit": "3600",
+        "removeOlderPoints": "",
+        "colors": [
+            "#0095ff",
+            "#ff0000",
+            "#ff7f0e",
+            "#2ca02c",
+            "#a347e1",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 8,
+        "className": "",
+        "interpolation": "linear",
+        "x": 570,
+        "y": 620,
+        "wires": [
+            []
+        ]
+    }
+]

@@ -1,0 +1,2344 @@
+[
+    {
+        "id": "etl-ingest-tab",
+        "type": "tab",
+        "label": "1 · MQTT Ingest → raw",
+        "disabled": false,
+        "info": "# ชั้นรับข้อมูล (Landing Zone)\n\nNode-RED ทำหน้าที่เดียวคือ **รับจาก MQTT แล้วเขียนลง schema `raw` ตามดิบ**\nไม่ทำ transform ไม่ validate ไม่ join อะไรเลย\n\n## ทำไมต้อง batch\n\nที่ 100 DMA ระบบส่งข้อมูลประมาณ 250 ข้อความต่อวินาที\nถ้า `INSERT` ทีละแถว จะเป็น 250 round trip ต่อวินาที ซึ่ง Node-RED รับไม่ทัน\nและกลายเป็นคอขวดก่อนฐานข้อมูลเสียอีก\n\nทุกสายจึงรวมข้อความด้วย node `join` แล้วเขียนครั้งเดียวด้วย\n`unnest($1::text[], $2::text[])` — หนึ่ง round trip ต่อหนึ่ง batch\nผลคือจาก ~250 คำสั่งต่อวินาที เหลือไม่ถึง 10 คำสั่งต่อวินาที\n\n`join` ตั้งทั้งจำนวนและ timeout ไว้ ช่วงที่ข้อมูลเบาบางจึงไม่ค้างรอให้ครบจำนวน\n\n## การ map topic\n\n| topic | ตารางปลายทาง | ความหมาย |\n|---|---|---|\n| `scada/+/+/+/+/telemetry` | `raw.pump_telemetry` | เครื่องสูบในสถานีสูบจ่าย |\n| `scada/+/+/inlet/flow` | `raw.dma_flow` | มาตรวัดน้ำหลักและแรงดันที่ทางเข้า DMA |\n| `scada/+/+/+/level` | `raw.reservoir` | ระดับน้ำในถังเก็บน้ำใส |\n| `scada/+/+/+/event` | `raw.device_event` | เหตุการณ์และ alarm ทุกชนิดสินทรัพย์ |\n| `wq/+/+/+/sample` | `raw.water_quality` | คลอรีน ความขุ่น pH conductivity |\n| `ami/+/+/+/reading` | `raw.ami_reading` | มาตรน้ำผู้ใช้ |\n| `billing/+/+/consumption` | `raw.dma_billing` | ปริมาณน้ำที่ออกใบแจ้งหนี้ได้ |\n| `cmms/workorder` | `raw.work_order` | ใบสั่งงานซ่อมเครื่องและซ่อมท่อรั่ว |\n| `asset/master` | `raw.asset_master` | ข้อมูลหลัก (retain, ส่งเฉพาะเมื่อเปลี่ยน) |",
+        "env": []
+    },
+    {
+        "id": "etl-monitor-tab",
+        "type": "tab",
+        "label": "2 · Ingest Monitor",
+        "disabled": false,
+        "info": "มอนิเตอร์อัตราการรับข้อมูล ขนาด batch และ error ของชั้น ingest\n(ภาพวิเคราะห์เชิงลึกดูที่ Grafana)",
+        "env": []
+    },
+    {
+        "id": "573e160a79550ec8",
+        "type": "mqtt-broker",
+        "name": "MQTT-ETL",
+        "broker": "mqtt5",
+        "port": 1883,
+        "clientid": "node-red-water-ingest",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "c9c40b1c23399581",
+        "type": "postgreSQLConfig",
+        "name": "TimescaleDB",
+        "host": "timescaledb",
+        "hostFieldType": "str",
+        "port": 5432,
+        "portFieldType": "num",
+        "database": "scada_db",
+        "databaseFieldType": "str",
+        "ssl": "false",
+        "sslFieldType": "bool",
+        "applicationName": "node-red-ingest",
+        "applicationNameType": "str",
+        "max": 25,
+        "maxFieldType": "num",
+        "idle": 1000,
+        "idleFieldType": "num",
+        "connectionTimeout": 10000,
+        "connectionTimeoutFieldType": "num",
+        "userFieldType": "cred",
+        "userEnv": "",
+        "passwordFieldType": "cred",
+        "passwordEnv": ""
+    },
+    {
+        "id": "fdeac718bfbce1ee",
+        "type": "ui-base",
+        "name": "Water ETL",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "e371909a9639ebd9",
+        "type": "ui-theme",
+        "name": "Default Theme",
+        "colors": {
+            "surface": "#fcfcfd",
+            "primary": "#0d74ce",
+            "bgPage": "#f9f9fb",
+            "groupBg": "#ffffff",
+            "groupOutline": "#d9d9e0"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "ui-page-ingest",
+        "type": "ui-page",
+        "name": "Ingest Monitor",
+        "ui": "fdeac718bfbce1ee",
+        "path": "/ingest",
+        "icon": "database-arrow-down",
+        "layout": "grid",
+        "theme": "e371909a9639ebd9",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Small Desktop",
+                "px": 768,
+                "cols": 9
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "tabs": [],
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "ui-group-rate",
+        "type": "ui-group",
+        "name": "อัตราการรับข้อมูล",
+        "page": "ui-page-ingest",
+        "width": 6,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "ui-group-table",
+        "type": "ui-group",
+        "name": "สถานะแต่ละสาย",
+        "page": "ui-page-ingest",
+        "width": 6,
+        "height": 1,
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "mqtt-pump",
+        "type": "mqtt in",
+        "z": "etl-ingest-tab",
+        "name": "pump",
+        "topic": "scada/+/+/+/+/telemetry",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "573e160a79550ec8",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 80,
+        "wires": [
+            [
+                "wrap-pump"
+            ]
+        ]
+    },
+    {
+        "id": "wrap-pump",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "ห่อเป็น {topic, body}",
+        "func": "// ห่อข้อความให้พร้อมรวมเป็น batch\n// เก็บ topic คู่กับ payload ไว้ เพราะ topic คือร่องรอยว่าข้อมูลมาจากไหน\n// ต้องเก็บลง raw ด้วยเพื่อให้สืบย้อนได้\n//\n// node mqtt in ตั้ง datatype เป็น utf8 จึงได้ payload เป็นข้อความดิบ\n// ที่นี่จึงไม่ parse และไม่ stringify เลย ก่อนหน้านี้ Node-RED parse ให้\n// แล้ว node นี้ stringify กลับทันที ซึ่งเป็นงานซ้ำซ้อนทุกข้อความ\n//\n// payload ที่ parse ไม่ได้ ไม่ทิ้งเหมือนเดิม แต่ย้ายไปกันที่ฝั่ง SQL\n// ด้วย pg_input_is_valid() แล้วห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n//\n// ตัวนับต่อสายย้ายไปอยู่ใน node INSERT นับครั้งเดียวต่อ batch\n// ไม่ใช่อ่าน-เขียน flow context ทุกข้อความ\n\nconst body = typeof msg.payload === \"string\" ? msg.payload : String(msg.payload);\nmsg.payload = { topic: msg.topic, body };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 80,
+        "wires": [
+            [
+                "join-pump"
+            ]
+        ]
+    },
+    {
+        "id": "join-pump",
+        "type": "join",
+        "z": "etl-ingest-tab",
+        "name": "batch 2000 / 1s",
+        "mode": "custom",
+        "build": "array",
+        "property": "payload",
+        "propertyType": "msg",
+        "key": "topic",
+        "joiner": "\\n",
+        "joinerType": "str",
+        "useparts": false,
+        "accumulate": false,
+        "timeout": "1",
+        "count": 2000,
+        "reduceRight": false,
+        "reduceExp": "",
+        "reduceInit": "",
+        "reduceInitType": "num",
+        "reduceFixup": "",
+        "x": 620,
+        "y": 80,
+        "wires": [
+            [
+                "batch-pump"
+            ]
+        ]
+    },
+    {
+        "id": "batch-pump",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "INSERT → raw.pump_telemetry",
+        "func": "// รวมหลายข้อความเป็นคำสั่ง INSERT เดียว\n//\n// ส่งเป็นสองอาร์เรย์ขนานกัน (topic กับ payload) แล้วคลี่ด้วย unnest ในฐานข้อมูล\n// วิธีนี้ใช้ parameter แค่ 2 ตัวไม่ว่า batch จะใหญ่เท่าไร\n// ต่างจากการต่อ VALUES ทีละแถวที่ทำให้จำนวน parameter โตตาม batch\n// และทำให้ Postgres ต้อง plan คำสั่งใหม่ทุกครั้งที่ขนาด batch เปลี่ยน\n//\n// pg_input_is_valid() (PostgreSQL 16 ขึ้นไป) กัน JSON เสียไม่ให้ทำทั้ง batch ล้ม\n// แถวที่ parse ไม่ได้ถูกห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n\nconst stream = \"pump\";\nconst batch = Array.isArray(msg.payload) ? msg.payload : [msg.payload];\n\nconst topics = [];\nconst bodies = [];\nfor (const row of batch) {\n    if (!row || typeof row.topic !== \"string\") continue;\n    topics.push(row.topic);\n    bodies.push(row.body);\n}\nif (topics.length === 0) return null;\n\n// นับทั้ง batch ครั้งเดียว ก่อนหน้านี้นับทีละข้อความใน node ห่อ\n// ซึ่งเป็นการอ่าน-เขียน flow context 250 ครั้งต่อวินาทีที่ขนาด 100 DMA\nconst counters = flow.get(\"ingest_counters\") || {};\ncounters[stream] = (counters[stream] || 0) + topics.length;\nflow.set(\"ingest_counters\", counters);\n\n// บันทึกสถิติขนาด batch ไว้ดูบนหน้า monitor\nconst stats = flow.get(\"batch_stats\") || {};\nconst prev = stats[stream] || { batches: 0, rows: 0, max: 0 };\nstats[stream] = {\n    batches: prev.batches + 1,\n    rows: prev.rows + topics.length,\n    max: Math.max(prev.max, topics.length),\n};\nflow.set(\"batch_stats\", stats);\n\nmsg.query = `INSERT INTO raw.pump_telemetry (ingest_ts, topic, payload, source)\n  SELECT now(), b.topic,\n         CASE WHEN pg_input_is_valid(b.body, 'jsonb')\n              THEN b.body::jsonb\n              ELSE jsonb_build_object('_unparsed', b.body, '_topic', b.topic)\n         END,\n         'node-red'\n    FROM unnest($1::text[], $2::text[]) AS b(topic, body);`;\nmsg.params = [topics, bodies];\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 870,
+        "y": 80,
+        "wires": [
+            [
+                "pg-pump"
+            ]
+        ]
+    },
+    {
+        "id": "pg-pump",
+        "type": "postgresql",
+        "z": "etl-ingest-tab",
+        "name": "raw.pump_telemetry",
+        "query": "",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 1130,
+        "y": 80,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "mqtt-dma_flow",
+        "type": "mqtt in",
+        "z": "etl-ingest-tab",
+        "name": "dma_flow",
+        "topic": "scada/+/+/inlet/flow",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "573e160a79550ec8",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 140,
+        "wires": [
+            [
+                "wrap-dma_flow"
+            ]
+        ]
+    },
+    {
+        "id": "wrap-dma_flow",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "ห่อเป็น {topic, body}",
+        "func": "// ห่อข้อความให้พร้อมรวมเป็น batch\n// เก็บ topic คู่กับ payload ไว้ เพราะ topic คือร่องรอยว่าข้อมูลมาจากไหน\n// ต้องเก็บลง raw ด้วยเพื่อให้สืบย้อนได้\n//\n// node mqtt in ตั้ง datatype เป็น utf8 จึงได้ payload เป็นข้อความดิบ\n// ที่นี่จึงไม่ parse และไม่ stringify เลย ก่อนหน้านี้ Node-RED parse ให้\n// แล้ว node นี้ stringify กลับทันที ซึ่งเป็นงานซ้ำซ้อนทุกข้อความ\n//\n// payload ที่ parse ไม่ได้ ไม่ทิ้งเหมือนเดิม แต่ย้ายไปกันที่ฝั่ง SQL\n// ด้วย pg_input_is_valid() แล้วห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n//\n// ตัวนับต่อสายย้ายไปอยู่ใน node INSERT นับครั้งเดียวต่อ batch\n// ไม่ใช่อ่าน-เขียน flow context ทุกข้อความ\n\nconst body = typeof msg.payload === \"string\" ? msg.payload : String(msg.payload);\nmsg.payload = { topic: msg.topic, body };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 140,
+        "wires": [
+            [
+                "join-dma_flow"
+            ]
+        ]
+    },
+    {
+        "id": "join-dma_flow",
+        "type": "join",
+        "z": "etl-ingest-tab",
+        "name": "batch 1000 / 1s",
+        "mode": "custom",
+        "build": "array",
+        "property": "payload",
+        "propertyType": "msg",
+        "key": "topic",
+        "joiner": "\\n",
+        "joinerType": "str",
+        "useparts": false,
+        "accumulate": false,
+        "timeout": "1",
+        "count": 1000,
+        "reduceRight": false,
+        "reduceExp": "",
+        "reduceInit": "",
+        "reduceInitType": "num",
+        "reduceFixup": "",
+        "x": 620,
+        "y": 140,
+        "wires": [
+            [
+                "batch-dma_flow"
+            ]
+        ]
+    },
+    {
+        "id": "batch-dma_flow",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "INSERT → raw.dma_flow",
+        "func": "// รวมหลายข้อความเป็นคำสั่ง INSERT เดียว\n//\n// ส่งเป็นสองอาร์เรย์ขนานกัน (topic กับ payload) แล้วคลี่ด้วย unnest ในฐานข้อมูล\n// วิธีนี้ใช้ parameter แค่ 2 ตัวไม่ว่า batch จะใหญ่เท่าไร\n// ต่างจากการต่อ VALUES ทีละแถวที่ทำให้จำนวน parameter โตตาม batch\n// และทำให้ Postgres ต้อง plan คำสั่งใหม่ทุกครั้งที่ขนาด batch เปลี่ยน\n//\n// pg_input_is_valid() (PostgreSQL 16 ขึ้นไป) กัน JSON เสียไม่ให้ทำทั้ง batch ล้ม\n// แถวที่ parse ไม่ได้ถูกห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n\nconst stream = \"dma_flow\";\nconst batch = Array.isArray(msg.payload) ? msg.payload : [msg.payload];\n\nconst topics = [];\nconst bodies = [];\nfor (const row of batch) {\n    if (!row || typeof row.topic !== \"string\") continue;\n    topics.push(row.topic);\n    bodies.push(row.body);\n}\nif (topics.length === 0) return null;\n\n// นับทั้ง batch ครั้งเดียว ก่อนหน้านี้นับทีละข้อความใน node ห่อ\n// ซึ่งเป็นการอ่าน-เขียน flow context 250 ครั้งต่อวินาทีที่ขนาด 100 DMA\nconst counters = flow.get(\"ingest_counters\") || {};\ncounters[stream] = (counters[stream] || 0) + topics.length;\nflow.set(\"ingest_counters\", counters);\n\n// บันทึกสถิติขนาด batch ไว้ดูบนหน้า monitor\nconst stats = flow.get(\"batch_stats\") || {};\nconst prev = stats[stream] || { batches: 0, rows: 0, max: 0 };\nstats[stream] = {\n    batches: prev.batches + 1,\n    rows: prev.rows + topics.length,\n    max: Math.max(prev.max, topics.length),\n};\nflow.set(\"batch_stats\", stats);\n\nmsg.query = `INSERT INTO raw.dma_flow (ingest_ts, topic, payload)\n  SELECT now(), b.topic,\n         CASE WHEN pg_input_is_valid(b.body, 'jsonb')\n              THEN b.body::jsonb\n              ELSE jsonb_build_object('_unparsed', b.body, '_topic', b.topic)\n         END\n    FROM unnest($1::text[], $2::text[]) AS b(topic, body);`;\nmsg.params = [topics, bodies];\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 870,
+        "y": 140,
+        "wires": [
+            [
+                "pg-dma_flow"
+            ]
+        ]
+    },
+    {
+        "id": "pg-dma_flow",
+        "type": "postgresql",
+        "z": "etl-ingest-tab",
+        "name": "raw.dma_flow",
+        "query": "",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 1130,
+        "y": 140,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "mqtt-reservoir",
+        "type": "mqtt in",
+        "z": "etl-ingest-tab",
+        "name": "reservoir",
+        "topic": "scada/+/+/+/level",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "573e160a79550ec8",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 200,
+        "wires": [
+            [
+                "wrap-reservoir"
+            ]
+        ]
+    },
+    {
+        "id": "wrap-reservoir",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "ห่อเป็น {topic, body}",
+        "func": "// ห่อข้อความให้พร้อมรวมเป็น batch\n// เก็บ topic คู่กับ payload ไว้ เพราะ topic คือร่องรอยว่าข้อมูลมาจากไหน\n// ต้องเก็บลง raw ด้วยเพื่อให้สืบย้อนได้\n//\n// node mqtt in ตั้ง datatype เป็น utf8 จึงได้ payload เป็นข้อความดิบ\n// ที่นี่จึงไม่ parse และไม่ stringify เลย ก่อนหน้านี้ Node-RED parse ให้\n// แล้ว node นี้ stringify กลับทันที ซึ่งเป็นงานซ้ำซ้อนทุกข้อความ\n//\n// payload ที่ parse ไม่ได้ ไม่ทิ้งเหมือนเดิม แต่ย้ายไปกันที่ฝั่ง SQL\n// ด้วย pg_input_is_valid() แล้วห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n//\n// ตัวนับต่อสายย้ายไปอยู่ใน node INSERT นับครั้งเดียวต่อ batch\n// ไม่ใช่อ่าน-เขียน flow context ทุกข้อความ\n\nconst body = typeof msg.payload === \"string\" ? msg.payload : String(msg.payload);\nmsg.payload = { topic: msg.topic, body };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 200,
+        "wires": [
+            [
+                "join-reservoir"
+            ]
+        ]
+    },
+    {
+        "id": "join-reservoir",
+        "type": "join",
+        "z": "etl-ingest-tab",
+        "name": "batch 1000 / 2s",
+        "mode": "custom",
+        "build": "array",
+        "property": "payload",
+        "propertyType": "msg",
+        "key": "topic",
+        "joiner": "\\n",
+        "joinerType": "str",
+        "useparts": false,
+        "accumulate": false,
+        "timeout": "2",
+        "count": 1000,
+        "reduceRight": false,
+        "reduceExp": "",
+        "reduceInit": "",
+        "reduceInitType": "num",
+        "reduceFixup": "",
+        "x": 620,
+        "y": 200,
+        "wires": [
+            [
+                "batch-reservoir"
+            ]
+        ]
+    },
+    {
+        "id": "batch-reservoir",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "INSERT → raw.reservoir",
+        "func": "// รวมหลายข้อความเป็นคำสั่ง INSERT เดียว\n//\n// ส่งเป็นสองอาร์เรย์ขนานกัน (topic กับ payload) แล้วคลี่ด้วย unnest ในฐานข้อมูล\n// วิธีนี้ใช้ parameter แค่ 2 ตัวไม่ว่า batch จะใหญ่เท่าไร\n// ต่างจากการต่อ VALUES ทีละแถวที่ทำให้จำนวน parameter โตตาม batch\n// และทำให้ Postgres ต้อง plan คำสั่งใหม่ทุกครั้งที่ขนาด batch เปลี่ยน\n//\n// pg_input_is_valid() (PostgreSQL 16 ขึ้นไป) กัน JSON เสียไม่ให้ทำทั้ง batch ล้ม\n// แถวที่ parse ไม่ได้ถูกห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n\nconst stream = \"reservoir\";\nconst batch = Array.isArray(msg.payload) ? msg.payload : [msg.payload];\n\nconst topics = [];\nconst bodies = [];\nfor (const row of batch) {\n    if (!row || typeof row.topic !== \"string\") continue;\n    topics.push(row.topic);\n    bodies.push(row.body);\n}\nif (topics.length === 0) return null;\n\n// นับทั้ง batch ครั้งเดียว ก่อนหน้านี้นับทีละข้อความใน node ห่อ\n// ซึ่งเป็นการอ่าน-เขียน flow context 250 ครั้งต่อวินาทีที่ขนาด 100 DMA\nconst counters = flow.get(\"ingest_counters\") || {};\ncounters[stream] = (counters[stream] || 0) + topics.length;\nflow.set(\"ingest_counters\", counters);\n\n// บันทึกสถิติขนาด batch ไว้ดูบนหน้า monitor\nconst stats = flow.get(\"batch_stats\") || {};\nconst prev = stats[stream] || { batches: 0, rows: 0, max: 0 };\nstats[stream] = {\n    batches: prev.batches + 1,\n    rows: prev.rows + topics.length,\n    max: Math.max(prev.max, topics.length),\n};\nflow.set(\"batch_stats\", stats);\n\nmsg.query = `INSERT INTO raw.reservoir (ingest_ts, topic, payload)\n  SELECT now(), b.topic,\n         CASE WHEN pg_input_is_valid(b.body, 'jsonb')\n              THEN b.body::jsonb\n              ELSE jsonb_build_object('_unparsed', b.body, '_topic', b.topic)\n         END\n    FROM unnest($1::text[], $2::text[]) AS b(topic, body);`;\nmsg.params = [topics, bodies];\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 870,
+        "y": 200,
+        "wires": [
+            [
+                "pg-reservoir"
+            ]
+        ]
+    },
+    {
+        "id": "pg-reservoir",
+        "type": "postgresql",
+        "z": "etl-ingest-tab",
+        "name": "raw.reservoir",
+        "query": "",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 1130,
+        "y": 200,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "mqtt-event",
+        "type": "mqtt in",
+        "z": "etl-ingest-tab",
+        "name": "event",
+        "topic": "scada/+/+/+/event",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "573e160a79550ec8",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 260,
+        "wires": [
+            [
+                "wrap-event"
+            ]
+        ]
+    },
+    {
+        "id": "wrap-event",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "ห่อเป็น {topic, body}",
+        "func": "// ห่อข้อความให้พร้อมรวมเป็น batch\n// เก็บ topic คู่กับ payload ไว้ เพราะ topic คือร่องรอยว่าข้อมูลมาจากไหน\n// ต้องเก็บลง raw ด้วยเพื่อให้สืบย้อนได้\n//\n// node mqtt in ตั้ง datatype เป็น utf8 จึงได้ payload เป็นข้อความดิบ\n// ที่นี่จึงไม่ parse และไม่ stringify เลย ก่อนหน้านี้ Node-RED parse ให้\n// แล้ว node นี้ stringify กลับทันที ซึ่งเป็นงานซ้ำซ้อนทุกข้อความ\n//\n// payload ที่ parse ไม่ได้ ไม่ทิ้งเหมือนเดิม แต่ย้ายไปกันที่ฝั่ง SQL\n// ด้วย pg_input_is_valid() แล้วห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n//\n// ตัวนับต่อสายย้ายไปอยู่ใน node INSERT นับครั้งเดียวต่อ batch\n// ไม่ใช่อ่าน-เขียน flow context ทุกข้อความ\n\nconst body = typeof msg.payload === \"string\" ? msg.payload : String(msg.payload);\nmsg.payload = { topic: msg.topic, body };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 260,
+        "wires": [
+            [
+                "join-event"
+            ]
+        ]
+    },
+    {
+        "id": "join-event",
+        "type": "join",
+        "z": "etl-ingest-tab",
+        "name": "batch 500 / 1s",
+        "mode": "custom",
+        "build": "array",
+        "property": "payload",
+        "propertyType": "msg",
+        "key": "topic",
+        "joiner": "\\n",
+        "joinerType": "str",
+        "useparts": false,
+        "accumulate": false,
+        "timeout": "1",
+        "count": 500,
+        "reduceRight": false,
+        "reduceExp": "",
+        "reduceInit": "",
+        "reduceInitType": "num",
+        "reduceFixup": "",
+        "x": 620,
+        "y": 260,
+        "wires": [
+            [
+                "batch-event"
+            ]
+        ]
+    },
+    {
+        "id": "batch-event",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "INSERT → raw.device_event",
+        "func": "// รวมหลายข้อความเป็นคำสั่ง INSERT เดียว\n//\n// ส่งเป็นสองอาร์เรย์ขนานกัน (topic กับ payload) แล้วคลี่ด้วย unnest ในฐานข้อมูล\n// วิธีนี้ใช้ parameter แค่ 2 ตัวไม่ว่า batch จะใหญ่เท่าไร\n// ต่างจากการต่อ VALUES ทีละแถวที่ทำให้จำนวน parameter โตตาม batch\n// และทำให้ Postgres ต้อง plan คำสั่งใหม่ทุกครั้งที่ขนาด batch เปลี่ยน\n//\n// pg_input_is_valid() (PostgreSQL 16 ขึ้นไป) กัน JSON เสียไม่ให้ทำทั้ง batch ล้ม\n// แถวที่ parse ไม่ได้ถูกห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n\nconst stream = \"event\";\nconst batch = Array.isArray(msg.payload) ? msg.payload : [msg.payload];\n\nconst topics = [];\nconst bodies = [];\nfor (const row of batch) {\n    if (!row || typeof row.topic !== \"string\") continue;\n    topics.push(row.topic);\n    bodies.push(row.body);\n}\nif (topics.length === 0) return null;\n\n// นับทั้ง batch ครั้งเดียว ก่อนหน้านี้นับทีละข้อความใน node ห่อ\n// ซึ่งเป็นการอ่าน-เขียน flow context 250 ครั้งต่อวินาทีที่ขนาด 100 DMA\nconst counters = flow.get(\"ingest_counters\") || {};\ncounters[stream] = (counters[stream] || 0) + topics.length;\nflow.set(\"ingest_counters\", counters);\n\n// บันทึกสถิติขนาด batch ไว้ดูบนหน้า monitor\nconst stats = flow.get(\"batch_stats\") || {};\nconst prev = stats[stream] || { batches: 0, rows: 0, max: 0 };\nstats[stream] = {\n    batches: prev.batches + 1,\n    rows: prev.rows + topics.length,\n    max: Math.max(prev.max, topics.length),\n};\nflow.set(\"batch_stats\", stats);\n\nmsg.query = `INSERT INTO raw.device_event (ingest_ts, topic, payload)\n  SELECT now(), b.topic,\n         CASE WHEN pg_input_is_valid(b.body, 'jsonb')\n              THEN b.body::jsonb\n              ELSE jsonb_build_object('_unparsed', b.body, '_topic', b.topic)\n         END\n    FROM unnest($1::text[], $2::text[]) AS b(topic, body);`;\nmsg.params = [topics, bodies];\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 870,
+        "y": 260,
+        "wires": [
+            [
+                "pg-event"
+            ]
+        ]
+    },
+    {
+        "id": "pg-event",
+        "type": "postgresql",
+        "z": "etl-ingest-tab",
+        "name": "raw.device_event",
+        "query": "",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 1130,
+        "y": 260,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "mqtt-water_quality",
+        "type": "mqtt in",
+        "z": "etl-ingest-tab",
+        "name": "water_quality",
+        "topic": "wq/+/+/+/sample",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "573e160a79550ec8",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 320,
+        "wires": [
+            [
+                "wrap-water_quality"
+            ]
+        ]
+    },
+    {
+        "id": "wrap-water_quality",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "ห่อเป็น {topic, body}",
+        "func": "// ห่อข้อความให้พร้อมรวมเป็น batch\n// เก็บ topic คู่กับ payload ไว้ เพราะ topic คือร่องรอยว่าข้อมูลมาจากไหน\n// ต้องเก็บลง raw ด้วยเพื่อให้สืบย้อนได้\n//\n// node mqtt in ตั้ง datatype เป็น utf8 จึงได้ payload เป็นข้อความดิบ\n// ที่นี่จึงไม่ parse และไม่ stringify เลย ก่อนหน้านี้ Node-RED parse ให้\n// แล้ว node นี้ stringify กลับทันที ซึ่งเป็นงานซ้ำซ้อนทุกข้อความ\n//\n// payload ที่ parse ไม่ได้ ไม่ทิ้งเหมือนเดิม แต่ย้ายไปกันที่ฝั่ง SQL\n// ด้วย pg_input_is_valid() แล้วห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n//\n// ตัวนับต่อสายย้ายไปอยู่ใน node INSERT นับครั้งเดียวต่อ batch\n// ไม่ใช่อ่าน-เขียน flow context ทุกข้อความ\n\nconst body = typeof msg.payload === \"string\" ? msg.payload : String(msg.payload);\nmsg.payload = { topic: msg.topic, body };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 320,
+        "wires": [
+            [
+                "join-water_quality"
+            ]
+        ]
+    },
+    {
+        "id": "join-water_quality",
+        "type": "join",
+        "z": "etl-ingest-tab",
+        "name": "batch 1000 / 3s",
+        "mode": "custom",
+        "build": "array",
+        "property": "payload",
+        "propertyType": "msg",
+        "key": "topic",
+        "joiner": "\\n",
+        "joinerType": "str",
+        "useparts": false,
+        "accumulate": false,
+        "timeout": "3",
+        "count": 1000,
+        "reduceRight": false,
+        "reduceExp": "",
+        "reduceInit": "",
+        "reduceInitType": "num",
+        "reduceFixup": "",
+        "x": 620,
+        "y": 320,
+        "wires": [
+            [
+                "batch-water_quality"
+            ]
+        ]
+    },
+    {
+        "id": "batch-water_quality",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "INSERT → raw.water_quality",
+        "func": "// รวมหลายข้อความเป็นคำสั่ง INSERT เดียว\n//\n// ส่งเป็นสองอาร์เรย์ขนานกัน (topic กับ payload) แล้วคลี่ด้วย unnest ในฐานข้อมูล\n// วิธีนี้ใช้ parameter แค่ 2 ตัวไม่ว่า batch จะใหญ่เท่าไร\n// ต่างจากการต่อ VALUES ทีละแถวที่ทำให้จำนวน parameter โตตาม batch\n// และทำให้ Postgres ต้อง plan คำสั่งใหม่ทุกครั้งที่ขนาด batch เปลี่ยน\n//\n// pg_input_is_valid() (PostgreSQL 16 ขึ้นไป) กัน JSON เสียไม่ให้ทำทั้ง batch ล้ม\n// แถวที่ parse ไม่ได้ถูกห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n\nconst stream = \"water_quality\";\nconst batch = Array.isArray(msg.payload) ? msg.payload : [msg.payload];\n\nconst topics = [];\nconst bodies = [];\nfor (const row of batch) {\n    if (!row || typeof row.topic !== \"string\") continue;\n    topics.push(row.topic);\n    bodies.push(row.body);\n}\nif (topics.length === 0) return null;\n\n// นับทั้ง batch ครั้งเดียว ก่อนหน้านี้นับทีละข้อความใน node ห่อ\n// ซึ่งเป็นการอ่าน-เขียน flow context 250 ครั้งต่อวินาทีที่ขนาด 100 DMA\nconst counters = flow.get(\"ingest_counters\") || {};\ncounters[stream] = (counters[stream] || 0) + topics.length;\nflow.set(\"ingest_counters\", counters);\n\n// บันทึกสถิติขนาด batch ไว้ดูบนหน้า monitor\nconst stats = flow.get(\"batch_stats\") || {};\nconst prev = stats[stream] || { batches: 0, rows: 0, max: 0 };\nstats[stream] = {\n    batches: prev.batches + 1,\n    rows: prev.rows + topics.length,\n    max: Math.max(prev.max, topics.length),\n};\nflow.set(\"batch_stats\", stats);\n\nmsg.query = `INSERT INTO raw.water_quality (ingest_ts, topic, payload)\n  SELECT now(), b.topic,\n         CASE WHEN pg_input_is_valid(b.body, 'jsonb')\n              THEN b.body::jsonb\n              ELSE jsonb_build_object('_unparsed', b.body, '_topic', b.topic)\n         END\n    FROM unnest($1::text[], $2::text[]) AS b(topic, body);`;\nmsg.params = [topics, bodies];\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 870,
+        "y": 320,
+        "wires": [
+            [
+                "pg-water_quality"
+            ]
+        ]
+    },
+    {
+        "id": "pg-water_quality",
+        "type": "postgresql",
+        "z": "etl-ingest-tab",
+        "name": "raw.water_quality",
+        "query": "",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 1130,
+        "y": 320,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "mqtt-ami",
+        "type": "mqtt in",
+        "z": "etl-ingest-tab",
+        "name": "ami",
+        "topic": "ami/+/+/+/reading",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "573e160a79550ec8",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 380,
+        "wires": [
+            [
+                "wrap-ami"
+            ]
+        ]
+    },
+    {
+        "id": "wrap-ami",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "ห่อเป็น {topic, body}",
+        "func": "// ห่อข้อความให้พร้อมรวมเป็น batch\n// เก็บ topic คู่กับ payload ไว้ เพราะ topic คือร่องรอยว่าข้อมูลมาจากไหน\n// ต้องเก็บลง raw ด้วยเพื่อให้สืบย้อนได้\n//\n// node mqtt in ตั้ง datatype เป็น utf8 จึงได้ payload เป็นข้อความดิบ\n// ที่นี่จึงไม่ parse และไม่ stringify เลย ก่อนหน้านี้ Node-RED parse ให้\n// แล้ว node นี้ stringify กลับทันที ซึ่งเป็นงานซ้ำซ้อนทุกข้อความ\n//\n// payload ที่ parse ไม่ได้ ไม่ทิ้งเหมือนเดิม แต่ย้ายไปกันที่ฝั่ง SQL\n// ด้วย pg_input_is_valid() แล้วห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n//\n// ตัวนับต่อสายย้ายไปอยู่ใน node INSERT นับครั้งเดียวต่อ batch\n// ไม่ใช่อ่าน-เขียน flow context ทุกข้อความ\n\nconst body = typeof msg.payload === \"string\" ? msg.payload : String(msg.payload);\nmsg.payload = { topic: msg.topic, body };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 380,
+        "wires": [
+            [
+                "join-ami"
+            ]
+        ]
+    },
+    {
+        "id": "join-ami",
+        "type": "join",
+        "z": "etl-ingest-tab",
+        "name": "batch 2000 / 2s",
+        "mode": "custom",
+        "build": "array",
+        "property": "payload",
+        "propertyType": "msg",
+        "key": "topic",
+        "joiner": "\\n",
+        "joinerType": "str",
+        "useparts": false,
+        "accumulate": false,
+        "timeout": "2",
+        "count": 2000,
+        "reduceRight": false,
+        "reduceExp": "",
+        "reduceInit": "",
+        "reduceInitType": "num",
+        "reduceFixup": "",
+        "x": 620,
+        "y": 380,
+        "wires": [
+            [
+                "batch-ami"
+            ]
+        ]
+    },
+    {
+        "id": "batch-ami",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "INSERT → raw.ami_reading",
+        "func": "// รวมหลายข้อความเป็นคำสั่ง INSERT เดียว\n//\n// ส่งเป็นสองอาร์เรย์ขนานกัน (topic กับ payload) แล้วคลี่ด้วย unnest ในฐานข้อมูล\n// วิธีนี้ใช้ parameter แค่ 2 ตัวไม่ว่า batch จะใหญ่เท่าไร\n// ต่างจากการต่อ VALUES ทีละแถวที่ทำให้จำนวน parameter โตตาม batch\n// และทำให้ Postgres ต้อง plan คำสั่งใหม่ทุกครั้งที่ขนาด batch เปลี่ยน\n//\n// pg_input_is_valid() (PostgreSQL 16 ขึ้นไป) กัน JSON เสียไม่ให้ทำทั้ง batch ล้ม\n// แถวที่ parse ไม่ได้ถูกห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n\nconst stream = \"ami\";\nconst batch = Array.isArray(msg.payload) ? msg.payload : [msg.payload];\n\nconst topics = [];\nconst bodies = [];\nfor (const row of batch) {\n    if (!row || typeof row.topic !== \"string\") continue;\n    topics.push(row.topic);\n    bodies.push(row.body);\n}\nif (topics.length === 0) return null;\n\n// นับทั้ง batch ครั้งเดียว ก่อนหน้านี้นับทีละข้อความใน node ห่อ\n// ซึ่งเป็นการอ่าน-เขียน flow context 250 ครั้งต่อวินาทีที่ขนาด 100 DMA\nconst counters = flow.get(\"ingest_counters\") || {};\ncounters[stream] = (counters[stream] || 0) + topics.length;\nflow.set(\"ingest_counters\", counters);\n\n// บันทึกสถิติขนาด batch ไว้ดูบนหน้า monitor\nconst stats = flow.get(\"batch_stats\") || {};\nconst prev = stats[stream] || { batches: 0, rows: 0, max: 0 };\nstats[stream] = {\n    batches: prev.batches + 1,\n    rows: prev.rows + topics.length,\n    max: Math.max(prev.max, topics.length),\n};\nflow.set(\"batch_stats\", stats);\n\nmsg.query = `INSERT INTO raw.ami_reading (ingest_ts, topic, payload)\n  SELECT now(), b.topic,\n         CASE WHEN pg_input_is_valid(b.body, 'jsonb')\n              THEN b.body::jsonb\n              ELSE jsonb_build_object('_unparsed', b.body, '_topic', b.topic)\n         END\n    FROM unnest($1::text[], $2::text[]) AS b(topic, body);`;\nmsg.params = [topics, bodies];\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 870,
+        "y": 380,
+        "wires": [
+            [
+                "pg-ami"
+            ]
+        ]
+    },
+    {
+        "id": "pg-ami",
+        "type": "postgresql",
+        "z": "etl-ingest-tab",
+        "name": "raw.ami_reading",
+        "query": "",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 1130,
+        "y": 380,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "mqtt-billing",
+        "type": "mqtt in",
+        "z": "etl-ingest-tab",
+        "name": "billing",
+        "topic": "billing/+/+/consumption",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "573e160a79550ec8",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 440,
+        "wires": [
+            [
+                "wrap-billing"
+            ]
+        ]
+    },
+    {
+        "id": "wrap-billing",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "ห่อเป็น {topic, body}",
+        "func": "// ห่อข้อความให้พร้อมรวมเป็น batch\n// เก็บ topic คู่กับ payload ไว้ เพราะ topic คือร่องรอยว่าข้อมูลมาจากไหน\n// ต้องเก็บลง raw ด้วยเพื่อให้สืบย้อนได้\n//\n// node mqtt in ตั้ง datatype เป็น utf8 จึงได้ payload เป็นข้อความดิบ\n// ที่นี่จึงไม่ parse และไม่ stringify เลย ก่อนหน้านี้ Node-RED parse ให้\n// แล้ว node นี้ stringify กลับทันที ซึ่งเป็นงานซ้ำซ้อนทุกข้อความ\n//\n// payload ที่ parse ไม่ได้ ไม่ทิ้งเหมือนเดิม แต่ย้ายไปกันที่ฝั่ง SQL\n// ด้วย pg_input_is_valid() แล้วห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n//\n// ตัวนับต่อสายย้ายไปอยู่ใน node INSERT นับครั้งเดียวต่อ batch\n// ไม่ใช่อ่าน-เขียน flow context ทุกข้อความ\n\nconst body = typeof msg.payload === \"string\" ? msg.payload : String(msg.payload);\nmsg.payload = { topic: msg.topic, body };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 440,
+        "wires": [
+            [
+                "join-billing"
+            ]
+        ]
+    },
+    {
+        "id": "join-billing",
+        "type": "join",
+        "z": "etl-ingest-tab",
+        "name": "batch 500 / 2s",
+        "mode": "custom",
+        "build": "array",
+        "property": "payload",
+        "propertyType": "msg",
+        "key": "topic",
+        "joiner": "\\n",
+        "joinerType": "str",
+        "useparts": false,
+        "accumulate": false,
+        "timeout": "2",
+        "count": 500,
+        "reduceRight": false,
+        "reduceExp": "",
+        "reduceInit": "",
+        "reduceInitType": "num",
+        "reduceFixup": "",
+        "x": 620,
+        "y": 440,
+        "wires": [
+            [
+                "batch-billing"
+            ]
+        ]
+    },
+    {
+        "id": "batch-billing",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "INSERT → raw.dma_billing",
+        "func": "// รวมหลายข้อความเป็นคำสั่ง INSERT เดียว\n//\n// ส่งเป็นสองอาร์เรย์ขนานกัน (topic กับ payload) แล้วคลี่ด้วย unnest ในฐานข้อมูล\n// วิธีนี้ใช้ parameter แค่ 2 ตัวไม่ว่า batch จะใหญ่เท่าไร\n// ต่างจากการต่อ VALUES ทีละแถวที่ทำให้จำนวน parameter โตตาม batch\n// และทำให้ Postgres ต้อง plan คำสั่งใหม่ทุกครั้งที่ขนาด batch เปลี่ยน\n//\n// pg_input_is_valid() (PostgreSQL 16 ขึ้นไป) กัน JSON เสียไม่ให้ทำทั้ง batch ล้ม\n// แถวที่ parse ไม่ได้ถูกห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n\nconst stream = \"billing\";\nconst batch = Array.isArray(msg.payload) ? msg.payload : [msg.payload];\n\nconst topics = [];\nconst bodies = [];\nfor (const row of batch) {\n    if (!row || typeof row.topic !== \"string\") continue;\n    topics.push(row.topic);\n    bodies.push(row.body);\n}\nif (topics.length === 0) return null;\n\n// นับทั้ง batch ครั้งเดียว ก่อนหน้านี้นับทีละข้อความใน node ห่อ\n// ซึ่งเป็นการอ่าน-เขียน flow context 250 ครั้งต่อวินาทีที่ขนาด 100 DMA\nconst counters = flow.get(\"ingest_counters\") || {};\ncounters[stream] = (counters[stream] || 0) + topics.length;\nflow.set(\"ingest_counters\", counters);\n\n// บันทึกสถิติขนาด batch ไว้ดูบนหน้า monitor\nconst stats = flow.get(\"batch_stats\") || {};\nconst prev = stats[stream] || { batches: 0, rows: 0, max: 0 };\nstats[stream] = {\n    batches: prev.batches + 1,\n    rows: prev.rows + topics.length,\n    max: Math.max(prev.max, topics.length),\n};\nflow.set(\"batch_stats\", stats);\n\nmsg.query = `INSERT INTO raw.dma_billing (ingest_ts, topic, payload)\n  SELECT now(), b.topic,\n         CASE WHEN pg_input_is_valid(b.body, 'jsonb')\n              THEN b.body::jsonb\n              ELSE jsonb_build_object('_unparsed', b.body, '_topic', b.topic)\n         END\n    FROM unnest($1::text[], $2::text[]) AS b(topic, body);`;\nmsg.params = [topics, bodies];\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 870,
+        "y": 440,
+        "wires": [
+            [
+                "pg-billing"
+            ]
+        ]
+    },
+    {
+        "id": "pg-billing",
+        "type": "postgresql",
+        "z": "etl-ingest-tab",
+        "name": "raw.dma_billing",
+        "query": "",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 1130,
+        "y": 440,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "mqtt-workorder",
+        "type": "mqtt in",
+        "z": "etl-ingest-tab",
+        "name": "workorder",
+        "topic": "cmms/workorder",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "573e160a79550ec8",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 500,
+        "wires": [
+            [
+                "wrap-workorder"
+            ]
+        ]
+    },
+    {
+        "id": "wrap-workorder",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "ห่อเป็น {topic, body}",
+        "func": "// ห่อข้อความให้พร้อมรวมเป็น batch\n// เก็บ topic คู่กับ payload ไว้ เพราะ topic คือร่องรอยว่าข้อมูลมาจากไหน\n// ต้องเก็บลง raw ด้วยเพื่อให้สืบย้อนได้\n//\n// node mqtt in ตั้ง datatype เป็น utf8 จึงได้ payload เป็นข้อความดิบ\n// ที่นี่จึงไม่ parse และไม่ stringify เลย ก่อนหน้านี้ Node-RED parse ให้\n// แล้ว node นี้ stringify กลับทันที ซึ่งเป็นงานซ้ำซ้อนทุกข้อความ\n//\n// payload ที่ parse ไม่ได้ ไม่ทิ้งเหมือนเดิม แต่ย้ายไปกันที่ฝั่ง SQL\n// ด้วย pg_input_is_valid() แล้วห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n//\n// ตัวนับต่อสายย้ายไปอยู่ใน node INSERT นับครั้งเดียวต่อ batch\n// ไม่ใช่อ่าน-เขียน flow context ทุกข้อความ\n\nconst body = typeof msg.payload === \"string\" ? msg.payload : String(msg.payload);\nmsg.payload = { topic: msg.topic, body };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 500,
+        "wires": [
+            [
+                "join-workorder"
+            ]
+        ]
+    },
+    {
+        "id": "join-workorder",
+        "type": "join",
+        "z": "etl-ingest-tab",
+        "name": "batch 200 / 2s",
+        "mode": "custom",
+        "build": "array",
+        "property": "payload",
+        "propertyType": "msg",
+        "key": "topic",
+        "joiner": "\\n",
+        "joinerType": "str",
+        "useparts": false,
+        "accumulate": false,
+        "timeout": "2",
+        "count": 200,
+        "reduceRight": false,
+        "reduceExp": "",
+        "reduceInit": "",
+        "reduceInitType": "num",
+        "reduceFixup": "",
+        "x": 620,
+        "y": 500,
+        "wires": [
+            [
+                "batch-workorder"
+            ]
+        ]
+    },
+    {
+        "id": "batch-workorder",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "INSERT → raw.work_order",
+        "func": "// รวมหลายข้อความเป็นคำสั่ง INSERT เดียว\n//\n// ส่งเป็นสองอาร์เรย์ขนานกัน (topic กับ payload) แล้วคลี่ด้วย unnest ในฐานข้อมูล\n// วิธีนี้ใช้ parameter แค่ 2 ตัวไม่ว่า batch จะใหญ่เท่าไร\n// ต่างจากการต่อ VALUES ทีละแถวที่ทำให้จำนวน parameter โตตาม batch\n// และทำให้ Postgres ต้อง plan คำสั่งใหม่ทุกครั้งที่ขนาด batch เปลี่ยน\n//\n// pg_input_is_valid() (PostgreSQL 16 ขึ้นไป) กัน JSON เสียไม่ให้ทำทั้ง batch ล้ม\n// แถวที่ parse ไม่ได้ถูกห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n\nconst stream = \"workorder\";\nconst batch = Array.isArray(msg.payload) ? msg.payload : [msg.payload];\n\nconst topics = [];\nconst bodies = [];\nfor (const row of batch) {\n    if (!row || typeof row.topic !== \"string\") continue;\n    topics.push(row.topic);\n    bodies.push(row.body);\n}\nif (topics.length === 0) return null;\n\n// นับทั้ง batch ครั้งเดียว ก่อนหน้านี้นับทีละข้อความใน node ห่อ\n// ซึ่งเป็นการอ่าน-เขียน flow context 250 ครั้งต่อวินาทีที่ขนาด 100 DMA\nconst counters = flow.get(\"ingest_counters\") || {};\ncounters[stream] = (counters[stream] || 0) + topics.length;\nflow.set(\"ingest_counters\", counters);\n\n// บันทึกสถิติขนาด batch ไว้ดูบนหน้า monitor\nconst stats = flow.get(\"batch_stats\") || {};\nconst prev = stats[stream] || { batches: 0, rows: 0, max: 0 };\nstats[stream] = {\n    batches: prev.batches + 1,\n    rows: prev.rows + topics.length,\n    max: Math.max(prev.max, topics.length),\n};\nflow.set(\"batch_stats\", stats);\n\nmsg.query = `INSERT INTO raw.work_order (ingest_ts, topic, payload)\n  SELECT now(), b.topic,\n         CASE WHEN pg_input_is_valid(b.body, 'jsonb')\n              THEN b.body::jsonb\n              ELSE jsonb_build_object('_unparsed', b.body, '_topic', b.topic)\n         END\n    FROM unnest($1::text[], $2::text[]) AS b(topic, body);`;\nmsg.params = [topics, bodies];\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 870,
+        "y": 500,
+        "wires": [
+            [
+                "pg-workorder"
+            ]
+        ]
+    },
+    {
+        "id": "pg-workorder",
+        "type": "postgresql",
+        "z": "etl-ingest-tab",
+        "name": "raw.work_order",
+        "query": "",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 1130,
+        "y": 500,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "mqtt-asset",
+        "type": "mqtt in",
+        "z": "etl-ingest-tab",
+        "name": "asset",
+        "topic": "asset/master",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "573e160a79550ec8",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 560,
+        "wires": [
+            [
+                "wrap-asset"
+            ]
+        ]
+    },
+    {
+        "id": "wrap-asset",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "ห่อเป็น {topic, body}",
+        "func": "// ห่อข้อความให้พร้อมรวมเป็น batch\n// เก็บ topic คู่กับ payload ไว้ เพราะ topic คือร่องรอยว่าข้อมูลมาจากไหน\n// ต้องเก็บลง raw ด้วยเพื่อให้สืบย้อนได้\n//\n// node mqtt in ตั้ง datatype เป็น utf8 จึงได้ payload เป็นข้อความดิบ\n// ที่นี่จึงไม่ parse และไม่ stringify เลย ก่อนหน้านี้ Node-RED parse ให้\n// แล้ว node นี้ stringify กลับทันที ซึ่งเป็นงานซ้ำซ้อนทุกข้อความ\n//\n// payload ที่ parse ไม่ได้ ไม่ทิ้งเหมือนเดิม แต่ย้ายไปกันที่ฝั่ง SQL\n// ด้วย pg_input_is_valid() แล้วห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n//\n// ตัวนับต่อสายย้ายไปอยู่ใน node INSERT นับครั้งเดียวต่อ batch\n// ไม่ใช่อ่าน-เขียน flow context ทุกข้อความ\n\nconst body = typeof msg.payload === \"string\" ? msg.payload : String(msg.payload);\nmsg.payload = { topic: msg.topic, body };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 560,
+        "wires": [
+            [
+                "join-asset"
+            ]
+        ]
+    },
+    {
+        "id": "join-asset",
+        "type": "join",
+        "z": "etl-ingest-tab",
+        "name": "batch 1 / 1s",
+        "mode": "custom",
+        "build": "array",
+        "property": "payload",
+        "propertyType": "msg",
+        "key": "topic",
+        "joiner": "\\n",
+        "joinerType": "str",
+        "useparts": false,
+        "accumulate": false,
+        "timeout": "1",
+        "count": "1",
+        "reduceRight": false,
+        "reduceExp": "",
+        "reduceInit": "",
+        "reduceInitType": "num",
+        "reduceFixup": "",
+        "x": 620,
+        "y": 560,
+        "wires": [
+            [
+                "batch-asset"
+            ]
+        ]
+    },
+    {
+        "id": "batch-asset",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "INSERT → raw.asset_master",
+        "func": "// รวมหลายข้อความเป็นคำสั่ง INSERT เดียว\n//\n// ส่งเป็นสองอาร์เรย์ขนานกัน (topic กับ payload) แล้วคลี่ด้วย unnest ในฐานข้อมูล\n// วิธีนี้ใช้ parameter แค่ 2 ตัวไม่ว่า batch จะใหญ่เท่าไร\n// ต่างจากการต่อ VALUES ทีละแถวที่ทำให้จำนวน parameter โตตาม batch\n// และทำให้ Postgres ต้อง plan คำสั่งใหม่ทุกครั้งที่ขนาด batch เปลี่ยน\n//\n// pg_input_is_valid() (PostgreSQL 16 ขึ้นไป) กัน JSON เสียไม่ให้ทำทั้ง batch ล้ม\n// แถวที่ parse ไม่ได้ถูกห่อเป็น _unparsed ให้ ETL ส่งเข้า dead letter ต่อ\n\nconst stream = \"asset\";\nconst batch = Array.isArray(msg.payload) ? msg.payload : [msg.payload];\n\nconst topics = [];\nconst bodies = [];\nfor (const row of batch) {\n    if (!row || typeof row.topic !== \"string\") continue;\n    topics.push(row.topic);\n    bodies.push(row.body);\n}\nif (topics.length === 0) return null;\n\n// นับทั้ง batch ครั้งเดียว ก่อนหน้านี้นับทีละข้อความใน node ห่อ\n// ซึ่งเป็นการอ่าน-เขียน flow context 250 ครั้งต่อวินาทีที่ขนาด 100 DMA\nconst counters = flow.get(\"ingest_counters\") || {};\ncounters[stream] = (counters[stream] || 0) + topics.length;\nflow.set(\"ingest_counters\", counters);\n\n// บันทึกสถิติขนาด batch ไว้ดูบนหน้า monitor\nconst stats = flow.get(\"batch_stats\") || {};\nconst prev = stats[stream] || { batches: 0, rows: 0, max: 0 };\nstats[stream] = {\n    batches: prev.batches + 1,\n    rows: prev.rows + topics.length,\n    max: Math.max(prev.max, topics.length),\n};\nflow.set(\"batch_stats\", stats);\n\nmsg.query = `INSERT INTO raw.asset_master (ingest_ts, topic, payload)\n  SELECT now(), b.topic,\n         CASE WHEN pg_input_is_valid(b.body, 'jsonb')\n              THEN b.body::jsonb\n              ELSE jsonb_build_object('_unparsed', b.body, '_topic', b.topic)\n         END\n    FROM unnest($1::text[], $2::text[]) AS b(topic, body);`;\nmsg.params = [topics, bodies];\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 870,
+        "y": 560,
+        "wires": [
+            [
+                "pg-asset"
+            ]
+        ]
+    },
+    {
+        "id": "pg-asset",
+        "type": "postgresql",
+        "z": "etl-ingest-tab",
+        "name": "raw.asset_master",
+        "query": "",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 1130,
+        "y": 560,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "catch-ingest",
+        "type": "catch",
+        "z": "etl-ingest-tab",
+        "name": "ingest error",
+        "scope": null,
+        "uncaught": false,
+        "x": 150,
+        "y": 660,
+        "wires": [
+            [
+                "fn-error"
+            ]
+        ]
+    },
+    {
+        "id": "fn-error",
+        "type": "function",
+        "z": "etl-ingest-tab",
+        "name": "บันทึก error ล่าสุด",
+        "func": "// เก็บ error ล่าสุดไว้ใน flow context ให้หน้า monitor อ่าน\n// ไม่พยายามเขียน DB ที่นี่ เพราะ error ส่วนใหญ่คือ DB เองที่ล่ม\nconst errors = flow.get(\"ingest_errors\") || [];\nerrors.unshift({\n    at: new Date().toISOString(),\n    source: msg.error && msg.error.source ? msg.error.source.id : \"unknown\",\n    message: msg.error ? msg.error.message : \"unknown\",\n});\nflow.set(\"ingest_errors\", errors.slice(0, 20));\nflow.set(\"ingest_error_count\", (flow.get(\"ingest_error_count\") || 0) + 1);\nnode.warn(msg.error ? msg.error.message : \"ingest error\");\nreturn null;\n",
+        "outputs": 0,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 660,
+        "wires": []
+    },
+    {
+        "id": "tick-5s",
+        "type": "inject",
+        "z": "etl-monitor-tab",
+        "name": "ทุก 5 วินาที",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "2",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 170,
+        "y": 100,
+        "wires": [
+            [
+                "fn-rate"
+            ]
+        ]
+    },
+    {
+        "id": "fn-rate",
+        "type": "function",
+        "z": "etl-monitor-tab",
+        "name": "คำนวณ msg/s และขนาด batch",
+        "func": "// แปลงตัวนับสะสมเป็นอัตราต่อวินาที โดยเทียบกับ snapshot ครั้งก่อน\n// และแสดงขนาด batch เฉลี่ย ซึ่งเป็นตัวบอกว่าการรวม batch ทำงานได้ผลจริงหรือไม่\nconst now = Date.now();\nconst counters = flow.get(\"ingest_counters\") || {};\nconst stats = flow.get(\"batch_stats\") || {};\nconst prev = flow.get(\"rate_snapshot\") || { at: now - 5000, counters: {} };\nconst elapsed = Math.max(1, (now - prev.at) / 1000);\n\nconst rows = [];\nlet totalRate = 0;\nlet totalBatches = 0;\nfor (const [stream, count] of Object.entries(counters)) {\n    const delta = count - (prev.counters[stream] || 0);\n    const rate = delta / elapsed;\n    totalRate += rate;\n    const st = stats[stream] || { batches: 0, rows: 0, max: 0 };\n    totalBatches += st.batches;\n    rows.push({\n        สาย: stream,\n        \"ข้อความสะสม\": count,\n        \"msg/s\": Number(rate.toFixed(1)),\n        \"จำนวน batch\": st.batches,\n        \"แถวต่อ batch (เฉลี่ย)\": st.batches ? Number((st.rows / st.batches).toFixed(0)) : 0,\n        \"แถวต่อ batch (สูงสุด)\": st.max,\n    });\n}\nrows.sort((a, b) => b[\"msg/s\"] - a[\"msg/s\"]);\n\nflow.set(\"rate_snapshot\", { at: now, counters: { ...counters } });\n\nconst errors = flow.get(\"ingest_errors\") || [];\nconst totalRows = Object.values(stats).reduce((s, v) => s + v.rows, 0);\nconst avgBatch = totalBatches ? (totalRows / totalBatches).toFixed(0) : 0;\n\nreturn [\n    { payload: Number(totalRate.toFixed(1)), topic: \"total_rate\" },\n    { payload: rows, topic: \"per_stream\" },\n    {\n        payload: errors.length\n            ? `${errors.length} error ล่าสุด: ${errors[0].message}`\n            : `ไม่มี error — รวม ${totalBatches.toLocaleString()} batch, เฉลี่ย ${avgBatch} แถว/batch`,\n        topic: \"status\",\n    },\n];\n",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 100,
+        "wires": [
+            [
+                "ui-gauge-rate"
+            ],
+            [
+                "ui-table-stream"
+            ],
+            [
+                "ui-text-error"
+            ]
+        ]
+    },
+    {
+        "id": "ui-gauge-rate",
+        "type": "ui-gauge",
+        "z": "etl-monitor-tab",
+        "group": "ui-group-rate",
+        "name": "",
+        "order": 1,
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-34",
+        "gstyle": "needle",
+        "title": "ข้อความ/วินาที",
+        "units": "msg/s",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "from": "0",
+                "color": "#ea4228"
+            },
+            {
+                "from": "10",
+                "color": "#f5cd19"
+            },
+            {
+                "from": "80",
+                "color": "#5ee432"
+            }
+        ],
+        "min": 0,
+        "max": 400,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 760,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "ui-table-stream",
+        "type": "ui-table",
+        "z": "etl-monitor-tab",
+        "group": "ui-group-table",
+        "name": "",
+        "label": "แต่ละสาย",
+        "order": 1,
+        "width": 6,
+        "height": 8,
+        "maxrows": 12,
+        "passthru": false,
+        "autocols": true,
+        "showSearch": false,
+        "deselect": true,
+        "selectionType": "none",
+        "columns": [],
+        "action": "replace",
+        "className": "",
+        "x": 760,
+        "y": 110,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ui-text-error",
+        "type": "ui-text",
+        "z": "etl-monitor-tab",
+        "group": "ui-group-rate",
+        "name": "",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "label": "สถานะ",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "style": false,
+        "font": "",
+        "fontSize": 14,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "x": 760,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "etl-master-tab",
+        "type": "tab",
+        "label": "3 · Master Data Form",
+        "disabled": false,
+        "info": "# form จัดการข้อมูลหลัก (เขตจ่ายน้ำ / DMA)\n\nform **ไม่เขียน `dw.dim_*` โดยตรง** แต่บันทึกคำขอลง `raw.manual_master`\nซึ่งเป็น append-only log แล้วให้ job `load_dimensions` ของ Python ETL\nเป็นคนตรวจกฎและนำไปใช้ (ดู `etl/etl/jobs/dimensions.py`)\n\nเหตุผล:\n\n1. ได้ audit trail ว่าใครแก้อะไรเมื่อไร ซึ่ง master data ต้องมี\n2. กฎความสัมพันธ์ของข้อมูลอยู่ที่เดียว ไม่กระจายไปอยู่ในหน้าจอ\n   เช่น ลบเขตที่ยังมี DMA อยู่ไม่ได้ / ลบ DMA ที่มีข้อมูลย้อนหลังแล้วไม่ได้\n3. replay ได้ ถ้ากฎเปลี่ยน ก็ประมวลผล log เดิมใหม่\n\nค่าที่กรอกมือจะ **ทับ** ค่าที่ feed `asset/master` ส่งมา\nเพราะคนกรอกมือมักกรอกเพื่อแก้สิ่งที่ feed ส่งมาผิด\n\nผลการนำไปใช้ปรากฏในตาราง 'ประวัติการบันทึก' ภายในประมาณ 30 วินาที\nสถานะ `PENDING` คือยังรอ ETL, `APPLIED` คือสำเร็จ, `REJECTED` คือขัดกฎ\nพร้อมเหตุผลที่อ่านรู้เรื่อง",
+        "env": []
+    },
+    {
+        "id": "ui-page-master",
+        "type": "ui-page",
+        "name": "จัดการข้อมูลหลัก",
+        "ui": "fdeac718bfbce1ee",
+        "path": "/master",
+        "icon": "database-edit",
+        "layout": "grid",
+        "theme": "e371909a9639ebd9",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Small Desktop",
+                "px": 768,
+                "cols": 9
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "tabs": [],
+        "order": 2,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "g-master-area-form",
+        "type": "ui-group",
+        "name": "เพิ่ม / แก้ไข เขตจ่ายน้ำ",
+        "page": "ui-page-master",
+        "width": 6,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "g-master-area-list",
+        "type": "ui-group",
+        "name": "เขตจ่ายน้ำที่มีอยู่",
+        "page": "ui-page-master",
+        "width": 6,
+        "height": 1,
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "g-master-dma-form",
+        "type": "ui-group",
+        "name": "เพิ่ม / แก้ไข DMA",
+        "page": "ui-page-master",
+        "width": 6,
+        "height": 1,
+        "order": 3,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "g-master-dma-list",
+        "type": "ui-group",
+        "name": "DMA ที่มีอยู่",
+        "page": "ui-page-master",
+        "width": 6,
+        "height": 1,
+        "order": 4,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "g-master-delete",
+        "type": "ui-group",
+        "name": "ลบ / คืนสิทธิ์ให้ feed",
+        "page": "ui-page-master",
+        "width": 6,
+        "height": 1,
+        "order": 5,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "g-master-log",
+        "type": "ui-group",
+        "name": "ประวัติการบันทึกและผลการนำไปใช้",
+        "page": "ui-page-master",
+        "width": 6,
+        "height": 1,
+        "order": 6,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "ui-master-area-form",
+        "type": "ui-form",
+        "z": "etl-master-tab",
+        "name": "ข้อมูลเขตจ่ายน้ำ",
+        "group": "g-master-area-form",
+        "label": "ข้อมูลเขตจ่ายน้ำ",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "options": [
+            {
+                "label": "รหัสเขต (เช่น AREA-03)",
+                "key": "area_code",
+                "type": "text",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "ชื่อเขตจ่ายน้ำ",
+                "key": "area_name",
+                "type": "text",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "จังหวัด",
+                "key": "province",
+                "type": "text",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "ภูมิภาค",
+                "key": "region",
+                "type": "text",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "อัตราค่าไฟ (บาท/kWh)",
+                "key": "energy_tariff_thb_kwh",
+                "type": "number",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "ต้นทุนผลิตน้ำ (บาท/m³)",
+                "key": "production_cost_thb_m3",
+                "type": "number",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "ค่าน้ำที่เรียกเก็บ (บาท/m³)",
+                "key": "tariff_thb_m3",
+                "type": "number",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "ผู้บันทึก",
+                "key": "submitted_by",
+                "type": "text",
+                "required": false,
+                "rows": null
+            }
+        ],
+        "formValue": {
+            "area_code": "",
+            "area_name": "",
+            "province": "",
+            "region": "",
+            "energy_tariff_thb_kwh": "",
+            "production_cost_thb_m3": "",
+            "tariff_thb_m3": "",
+            "submitted_by": ""
+        },
+        "payload": "",
+        "topic": "",
+        "topicType": "str",
+        "splitLayout": false,
+        "className": "",
+        "passthru": false,
+        "outputs": 1,
+        "submit": "บันทึก",
+        "cancel": "ล้างฟอร์ม",
+        "resetOnSubmit": true,
+        "sendOnDirty": false,
+        "x": 180,
+        "y": 80,
+        "wires": [
+            [
+                "fn-master-area-submit"
+            ]
+        ]
+    },
+    {
+        "id": "fn-master-area-submit",
+        "type": "function",
+        "z": "etl-master-tab",
+        "name": "สร้างคำขอ (เขตจ่ายน้ำ)",
+        "func": "// บันทึกคำขอลง raw.manual_master ไม่เขียน dw.dim_service_area โดยตรง\n// การตรวจกฎทั้งหมดอยู่ที่ Python ETL ที่นี่ทำแค่จัดรูปข้อมูลและตรวจรูปแบบรหัส\n\nconst form = msg.payload || {};\nconst code = String(form.area_code || \"\").trim().toUpperCase();\n\n// ตรวจเฉพาะรูปแบบรหัส ซึ่งเป็นกฎของหน้าจอ ไม่ใช่กฎของ warehouse\nif (!/^[A-Z0-9][A-Z0-9-]{2,19}$/.test(code)) {\n    msg.formError = \"รหัสเขตต้องเป็น A-Z, 0-9 หรือ - ยาว 3-20 ตัว เช่น AREA-03\";\n    return [null, msg];\n}\n\n// ช่องว่างหมายถึง \"ไม่ระบุ\" ไม่ใช่ศูนย์ จึงตัดออกไม่ส่งไปเลย\nconst payload = {};\nfor (const key of [\"area_name\", \"province\", \"region\",\n                   \"energy_tariff_thb_kwh\", \"production_cost_thb_m3\", \"tariff_thb_m3\"]) {\n    const value = form[key];\n    if (value !== undefined && value !== null && String(value).trim() !== \"\") {\n        payload[key] = value;\n    }\n}\n\nmsg.query = `\n  INSERT INTO raw.manual_master (entity, action, entity_code, payload, submitted_by)\n  VALUES ('SERVICE_AREA', 'UPSERT', $1, $2::jsonb, $3)\n  RETURNING entry_id;\n`;\nmsg.params = [code, JSON.stringify(payload), String(form.submitted_by || \"\").trim() || null];\nmsg.entityLabel = `เขตจ่ายน้ำ ${code}`;\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 80,
+        "wires": [
+            [
+                "pg-master-area"
+            ],
+            [
+                "fn-master-area-error"
+            ]
+        ]
+    },
+    {
+        "id": "pg-master-area",
+        "type": "postgresql",
+        "z": "etl-master-tab",
+        "name": "raw.manual_master",
+        "query": "",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 760,
+        "y": 80,
+        "wires": [
+            [
+                "fn-master-area-result"
+            ]
+        ]
+    },
+    {
+        "id": "fn-master-area-result",
+        "type": "function",
+        "z": "etl-master-tab",
+        "name": "ข้อความสถานะ",
+        "func": "// แปลงผลจากฐานข้อมูลเป็นข้อความสถานะให้ผู้กรอกอ่าน\nconst rows = Array.isArray(msg.payload) ? msg.payload : (msg.payload ? [msg.payload] : []);\n\nif (rows.length === 0) {\n    // ไม่มีแถวถูกเพิ่ม แปลว่าเงื่อนไข WHERE EXISTS ไม่ผ่าน\n    msg.payload = \"❌ \" + (msg.missingParentMessage || \"บันทึกไม่สำเร็จ ตรวจข้อมูลที่กรอกอีกครั้ง\");\n    return msg;\n}\n\nconst entryId = rows[0].entry_id;\nmsg.payload = `✅ บันทึกคำขอ #${entryId} สำหรับ ${msg.entityLabel || \"ข้อมูลหลัก\"} แล้ว ` +\n              `— ETL จะนำไปใช้ภายในประมาณ 30 วินาที ดูผลที่ตาราง \"ประวัติการบันทึก\"`;\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1000,
+        "y": 80,
+        "wires": [
+            [
+                "ui-master-area-status"
+            ]
+        ]
+    },
+    {
+        "id": "fn-master-area-error",
+        "type": "function",
+        "z": "etl-master-tab",
+        "name": "ข้อความผิดพลาด",
+        "func": "// ข้อผิดพลาดระดับรูปแบบของฟอร์ม ตอบกลับทันทีไม่ต้องรอ ETL\nmsg.payload = \"❌ \" + (msg.formError || \"ข้อมูลที่กรอกไม่ถูกต้อง\");\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 760,
+        "y": 150,
+        "wires": [
+            [
+                "ui-master-area-status"
+            ]
+        ]
+    },
+    {
+        "id": "ui-master-area-status",
+        "type": "ui-text",
+        "z": "etl-master-tab",
+        "group": "g-master-area-form",
+        "order": 2,
+        "width": 0,
+        "height": 1,
+        "name": "",
+        "label": "สถานะ",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 14,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "x": 1240,
+        "y": 115,
+        "wires": []
+    },
+    {
+        "id": "ui-master-dma-form",
+        "type": "ui-form",
+        "z": "etl-master-tab",
+        "name": "ข้อมูล DMA",
+        "group": "g-master-dma-form",
+        "label": "ข้อมูล DMA",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "options": [
+            {
+                "label": "รหัส DMA (เช่น DMA-0301)",
+                "key": "dma_code",
+                "type": "text",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "ชื่อโซนจ่ายน้ำ",
+                "key": "dma_name",
+                "type": "text",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "รหัสเขตที่สังกัด",
+                "key": "area_code",
+                "type": "text",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "ประเภทผู้ใช้ (RESIDENTIAL / DENSE_URBAN / COMMERCIAL / SUBURBAN)",
+                "key": "customer_profile",
+                "type": "text",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "จำนวนผู้ใช้น้ำ (ราย)",
+                "key": "connection_count",
+                "type": "number",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "ประชากรที่ให้บริการ (คน)",
+                "key": "population_served",
+                "type": "number",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "ความยาวท่อเมน (กม.)",
+                "key": "mains_length_km",
+                "type": "number",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "ความยาวท่อบริการ (กม.)",
+                "key": "service_line_length_km",
+                "type": "number",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "อายุท่อเฉลี่ย (ปี)",
+                "key": "avg_pipe_age_years",
+                "type": "number",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "ระดับพื้นที่ (เมตร)",
+                "key": "ground_elevation_m",
+                "type": "number",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "เกณฑ์แรงดันขั้นต่ำ (bar)",
+                "key": "service_min_pressure_bar",
+                "type": "number",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "เกณฑ์แรงดันขั้นสูง (bar)",
+                "key": "service_max_pressure_bar",
+                "type": "number",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "ใช้น้ำกลางคืนที่ปกติ (ลิตร/ราย/ชม.)",
+                "key": "legit_night_use_l_conn_h",
+                "type": "number",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "เป้า NRW (%)",
+                "key": "nrw_target_pct",
+                "type": "number",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "ผู้บันทึก",
+                "key": "submitted_by",
+                "type": "text",
+                "required": false,
+                "rows": null
+            }
+        ],
+        "formValue": {
+            "dma_code": "",
+            "dma_name": "",
+            "area_code": "",
+            "customer_profile": "",
+            "connection_count": "",
+            "population_served": "",
+            "mains_length_km": "",
+            "service_line_length_km": "",
+            "avg_pipe_age_years": "",
+            "ground_elevation_m": "",
+            "service_min_pressure_bar": "",
+            "service_max_pressure_bar": "",
+            "legit_night_use_l_conn_h": "",
+            "nrw_target_pct": "",
+            "submitted_by": ""
+        },
+        "payload": "",
+        "topic": "",
+        "topicType": "str",
+        "splitLayout": false,
+        "className": "",
+        "passthru": false,
+        "outputs": 1,
+        "submit": "บันทึก",
+        "cancel": "ล้างฟอร์ม",
+        "resetOnSubmit": true,
+        "sendOnDirty": false,
+        "x": 180,
+        "y": 240,
+        "wires": [
+            [
+                "fn-master-dma-submit"
+            ]
+        ]
+    },
+    {
+        "id": "fn-master-dma-submit",
+        "type": "function",
+        "z": "etl-master-tab",
+        "name": "สร้างคำขอ (DMA)",
+        "func": "// บันทึกคำขอลง raw.manual_master ไม่เขียน dw.dim_dma โดยตรง\n//\n// INSERT นี้มี WHERE EXISTS ตรวจว่าเขตจ่ายน้ำที่อ้างถึงมีอยู่จริง\n// เขียนเป็น SQL ไม่ใช่ JS เพราะเป็นการตรวจความสัมพันธ์ของข้อมูล\n// ซึ่งควรถามฐานข้อมูลตรง ๆ และได้คำตอบในรอบเดียว\n// ถ้าไม่มีเขตนั้น จะไม่มีแถวถูกเพิ่มและ RETURNING จะว่าง\n\nconst form = msg.payload || {};\nconst code = String(form.dma_code || \"\").trim().toUpperCase();\nconst areaCode = String(form.area_code || \"\").trim().toUpperCase();\n\nif (!/^[A-Z0-9][A-Z0-9-]{2,19}$/.test(code)) {\n    msg.formError = \"รหัส DMA ต้องเป็น A-Z, 0-9 หรือ - ยาว 3-20 ตัว เช่น DMA-0301\";\n    return [null, msg];\n}\nif (!areaCode) {\n    msg.formError = \"ต้องระบุรหัสเขตจ่ายน้ำที่ DMA นี้สังกัด\";\n    return [null, msg];\n}\n\nconst numericKeys = [\"connection_count\", \"population_served\", \"mains_length_km\",\n    \"service_line_length_km\", \"avg_pipe_age_years\", \"ground_elevation_m\",\n    \"service_min_pressure_bar\", \"service_max_pressure_bar\",\n    \"legit_night_use_l_conn_h\", \"nrw_target_pct\"];\n\nconst payload = { area_code: areaCode };\nfor (const key of [\"dma_name\", \"customer_profile\", ...numericKeys]) {\n    const value = form[key];\n    if (value !== undefined && value !== null && String(value).trim() !== \"\") {\n        payload[key] = value;\n    }\n}\n\nmsg.query = `\n  INSERT INTO raw.manual_master (entity, action, entity_code, payload, submitted_by)\n  SELECT 'DMA', 'UPSERT', $1, $2::jsonb, $3\n   WHERE EXISTS (SELECT 1 FROM dw.dim_service_area WHERE area_code = $4)\n  RETURNING entry_id;\n`;\nmsg.params = [code, JSON.stringify(payload),\n              String(form.submitted_by || \"\").trim() || null, areaCode];\nmsg.entityLabel = `DMA ${code}`;\nmsg.missingParentMessage = `ไม่พบเขตจ่ายน้ำ ${areaCode} ให้สร้างเขตก่อน`;\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 240,
+        "wires": [
+            [
+                "pg-master-dma"
+            ],
+            [
+                "fn-master-dma-error"
+            ]
+        ]
+    },
+    {
+        "id": "pg-master-dma",
+        "type": "postgresql",
+        "z": "etl-master-tab",
+        "name": "raw.manual_master",
+        "query": "",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 760,
+        "y": 240,
+        "wires": [
+            [
+                "fn-master-dma-result"
+            ]
+        ]
+    },
+    {
+        "id": "fn-master-dma-result",
+        "type": "function",
+        "z": "etl-master-tab",
+        "name": "ข้อความสถานะ",
+        "func": "// แปลงผลจากฐานข้อมูลเป็นข้อความสถานะให้ผู้กรอกอ่าน\nconst rows = Array.isArray(msg.payload) ? msg.payload : (msg.payload ? [msg.payload] : []);\n\nif (rows.length === 0) {\n    // ไม่มีแถวถูกเพิ่ม แปลว่าเงื่อนไข WHERE EXISTS ไม่ผ่าน\n    msg.payload = \"❌ \" + (msg.missingParentMessage || \"บันทึกไม่สำเร็จ ตรวจข้อมูลที่กรอกอีกครั้ง\");\n    return msg;\n}\n\nconst entryId = rows[0].entry_id;\nmsg.payload = `✅ บันทึกคำขอ #${entryId} สำหรับ ${msg.entityLabel || \"ข้อมูลหลัก\"} แล้ว ` +\n              `— ETL จะนำไปใช้ภายในประมาณ 30 วินาที ดูผลที่ตาราง \"ประวัติการบันทึก\"`;\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1000,
+        "y": 240,
+        "wires": [
+            [
+                "ui-master-dma-status"
+            ]
+        ]
+    },
+    {
+        "id": "fn-master-dma-error",
+        "type": "function",
+        "z": "etl-master-tab",
+        "name": "ข้อความผิดพลาด",
+        "func": "// ข้อผิดพลาดระดับรูปแบบของฟอร์ม ตอบกลับทันทีไม่ต้องรอ ETL\nmsg.payload = \"❌ \" + (msg.formError || \"ข้อมูลที่กรอกไม่ถูกต้อง\");\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 760,
+        "y": 310,
+        "wires": [
+            [
+                "ui-master-dma-status"
+            ]
+        ]
+    },
+    {
+        "id": "ui-master-dma-status",
+        "type": "ui-text",
+        "z": "etl-master-tab",
+        "group": "g-master-dma-form",
+        "order": 2,
+        "width": 0,
+        "height": 1,
+        "name": "",
+        "label": "สถานะ",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 14,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "x": 1240,
+        "y": 275,
+        "wires": []
+    },
+    {
+        "id": "ui-master-delete-form",
+        "type": "ui-form",
+        "z": "etl-master-tab",
+        "name": "ลบข้อมูลหลัก",
+        "group": "g-master-delete",
+        "label": "ลบ / คืนสิทธิ์ให้ feed",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "options": [
+            {
+                "label": "คำสั่ง (DELETE = ลบ, RELEASE = คืนสิทธิ์ให้ feed)",
+                "key": "action",
+                "type": "text",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "ชนิดข้อมูล (SERVICE_AREA หรือ DMA)",
+                "key": "entity",
+                "type": "text",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "รหัสที่จะลบ",
+                "key": "entity_code",
+                "type": "text",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "ผู้บันทึก",
+                "key": "submitted_by",
+                "type": "text",
+                "required": false,
+                "rows": null
+            },
+            {
+                "label": "ยืนยันการลบ",
+                "key": "confirm",
+                "type": "switch",
+                "required": false,
+                "rows": null
+            }
+        ],
+        "formValue": {
+            "action": "",
+            "entity": "",
+            "entity_code": "",
+            "submitted_by": "",
+            "confirm": false
+        },
+        "payload": "",
+        "topic": "",
+        "topicType": "str",
+        "splitLayout": false,
+        "className": "",
+        "passthru": false,
+        "outputs": 1,
+        "submit": "บันทึก",
+        "cancel": "ล้างฟอร์ม",
+        "resetOnSubmit": true,
+        "sendOnDirty": false,
+        "x": 180,
+        "y": 400,
+        "wires": [
+            [
+                "fn-master-delete-submit"
+            ]
+        ]
+    },
+    {
+        "id": "fn-master-delete-submit",
+        "type": "function",
+        "z": "etl-master-tab",
+        "name": "สร้างคำขอ (ลบ / คืนสิทธิ์)",
+        "func": "// บันทึกคำขอ การตรวจว่าทำได้หรือไม่เป็นหน้าที่ของ Python ETL\n// เช่น ลบเขตที่ยังมี DMA อยู่ไม่ได้ และลบ DMA ที่มีข้อมูลย้อนหลังแล้วไม่ได้\n// ที่นี่กันแค่การกดพลาด ด้วยสวิตช์ยืนยัน\n//\n// DELETE  = ลบออกจาก dimension\n// RELEASE = เลิกยึดค่าที่กรอกมือ คืนสิทธิ์ให้ feed asset/master เป็นเจ้าของ\n\nconst form = msg.payload || {};\nconst action = String(form.action || \"\").trim().toUpperCase();\nconst entity = String(form.entity || \"\").trim().toUpperCase();\nconst code = String(form.entity_code || \"\").trim().toUpperCase();\n\nif (form.confirm !== true) {\n    msg.formError = \"ต้องเปิดสวิตช์ยืนยันก่อน\";\n    return [null, msg];\n}\nif (action !== \"DELETE\" && action !== \"RELEASE\") {\n    msg.formError = \"คำสั่งต้องเป็น DELETE หรือ RELEASE\";\n    return [null, msg];\n}\nif (entity !== \"SERVICE_AREA\" && entity !== \"DMA\") {\n    msg.formError = \"ชนิดข้อมูลต้องเป็น SERVICE_AREA หรือ DMA\";\n    return [null, msg];\n}\nif (!code) {\n    msg.formError = \"ต้องระบุรหัส\";\n    return [null, msg];\n}\n\nmsg.query = `\n  INSERT INTO raw.manual_master (entity, action, entity_code, payload, submitted_by)\n  VALUES ($1, $2, $3, '{}'::jsonb, $4)\n  RETURNING entry_id;\n`;\nmsg.params = [entity, action, code, String(form.submitted_by || \"\").trim() || null];\nmsg.entityLabel = `${action} ${entity} ${code}`;\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 400,
+        "wires": [
+            [
+                "pg-master-delete"
+            ],
+            [
+                "fn-master-delete-error"
+            ]
+        ]
+    },
+    {
+        "id": "pg-master-delete",
+        "type": "postgresql",
+        "z": "etl-master-tab",
+        "name": "raw.manual_master",
+        "query": "",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 760,
+        "y": 400,
+        "wires": [
+            [
+                "fn-master-delete-result"
+            ]
+        ]
+    },
+    {
+        "id": "fn-master-delete-result",
+        "type": "function",
+        "z": "etl-master-tab",
+        "name": "ข้อความสถานะ",
+        "func": "// แปลงผลจากฐานข้อมูลเป็นข้อความสถานะให้ผู้กรอกอ่าน\nconst rows = Array.isArray(msg.payload) ? msg.payload : (msg.payload ? [msg.payload] : []);\n\nif (rows.length === 0) {\n    // ไม่มีแถวถูกเพิ่ม แปลว่าเงื่อนไข WHERE EXISTS ไม่ผ่าน\n    msg.payload = \"❌ \" + (msg.missingParentMessage || \"บันทึกไม่สำเร็จ ตรวจข้อมูลที่กรอกอีกครั้ง\");\n    return msg;\n}\n\nconst entryId = rows[0].entry_id;\nmsg.payload = `✅ บันทึกคำขอ #${entryId} สำหรับ ${msg.entityLabel || \"ข้อมูลหลัก\"} แล้ว ` +\n              `— ETL จะนำไปใช้ภายในประมาณ 30 วินาที ดูผลที่ตาราง \"ประวัติการบันทึก\"`;\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1000,
+        "y": 400,
+        "wires": [
+            [
+                "ui-master-delete-status"
+            ]
+        ]
+    },
+    {
+        "id": "fn-master-delete-error",
+        "type": "function",
+        "z": "etl-master-tab",
+        "name": "ข้อความผิดพลาด",
+        "func": "// ข้อผิดพลาดระดับรูปแบบของฟอร์ม ตอบกลับทันทีไม่ต้องรอ ETL\nmsg.payload = \"❌ \" + (msg.formError || \"ข้อมูลที่กรอกไม่ถูกต้อง\");\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 760,
+        "y": 470,
+        "wires": [
+            [
+                "ui-master-delete-status"
+            ]
+        ]
+    },
+    {
+        "id": "ui-master-delete-status",
+        "type": "ui-text",
+        "z": "etl-master-tab",
+        "group": "g-master-delete",
+        "order": 2,
+        "width": 0,
+        "height": 1,
+        "name": "",
+        "label": "สถานะ",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 14,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "x": 1240,
+        "y": 435,
+        "wires": []
+    },
+    {
+        "id": "tick-master-area",
+        "type": "inject",
+        "z": "etl-master-tab",
+        "name": "ทุก 5 วินาที",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "2",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 180,
+        "y": 560,
+        "wires": [
+            [
+                "fn-master-area-query"
+            ]
+        ]
+    },
+    {
+        "id": "fn-master-area-query",
+        "type": "function",
+        "z": "etl-master-tab",
+        "name": "query area",
+        "func": "msg.query = `SELECT * FROM mart.v_service_area_admin;`;\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 560,
+        "wires": [
+            [
+                "pg-master-area-list"
+            ]
+        ]
+    },
+    {
+        "id": "pg-master-area-list",
+        "type": "postgresql",
+        "z": "etl-master-tab",
+        "name": "SELECT",
+        "query": "",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 760,
+        "y": 560,
+        "wires": [
+            [
+                "ui-master-area-table"
+            ]
+        ]
+    },
+    {
+        "id": "ui-master-area-table",
+        "type": "ui-table",
+        "z": "etl-master-tab",
+        "group": "g-master-area-list",
+        "name": "",
+        "label": "เขตจ่ายน้ำ (dma_count / station_count บอกว่าลบได้หรือไม่)",
+        "order": 1,
+        "width": 0,
+        "height": 8,
+        "maxrows": 50,
+        "passthru": false,
+        "autocols": true,
+        "showSearch": true,
+        "deselect": true,
+        "selectionType": "none",
+        "columns": [],
+        "action": "replace",
+        "className": "",
+        "x": 1000,
+        "y": 560,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "tick-master-dma",
+        "type": "inject",
+        "z": "etl-master-tab",
+        "name": "ทุก 5 วินาที",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "2",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 180,
+        "y": 640,
+        "wires": [
+            [
+                "fn-master-dma-query"
+            ]
+        ]
+    },
+    {
+        "id": "fn-master-dma-query",
+        "type": "function",
+        "z": "etl-master-tab",
+        "name": "query dma",
+        "func": "msg.query = `SELECT * FROM mart.v_dma_admin;`;\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 640,
+        "wires": [
+            [
+                "pg-master-dma-list"
+            ]
+        ]
+    },
+    {
+        "id": "pg-master-dma-list",
+        "type": "postgresql",
+        "z": "etl-master-tab",
+        "name": "SELECT",
+        "query": "",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 760,
+        "y": 640,
+        "wires": [
+            [
+                "ui-master-dma-table"
+            ]
+        ]
+    },
+    {
+        "id": "ui-master-dma-table",
+        "type": "ui-table",
+        "z": "etl-master-tab",
+        "group": "g-master-dma-list",
+        "name": "",
+        "label": "DMA (station_count / device_count บอกว่าลบได้หรือไม่)",
+        "order": 1,
+        "width": 0,
+        "height": 8,
+        "maxrows": 50,
+        "passthru": false,
+        "autocols": true,
+        "showSearch": true,
+        "deselect": true,
+        "selectionType": "none",
+        "columns": [],
+        "action": "replace",
+        "className": "",
+        "x": 1000,
+        "y": 640,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "tick-master-log",
+        "type": "inject",
+        "z": "etl-master-tab",
+        "name": "ทุก 5 วินาที",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "2",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 180,
+        "y": 720,
+        "wires": [
+            [
+                "fn-master-log-query"
+            ]
+        ]
+    },
+    {
+        "id": "fn-master-log-query",
+        "type": "function",
+        "z": "etl-master-tab",
+        "name": "query log",
+        "func": "msg.query = `SELECT entry_id, ingest_ts, entity, action, entity_code, submitted_by, status, message FROM mart.v_manual_master_log LIMIT 50;`;\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 720,
+        "wires": [
+            [
+                "pg-master-log-list"
+            ]
+        ]
+    },
+    {
+        "id": "pg-master-log-list",
+        "type": "postgresql",
+        "z": "etl-master-tab",
+        "name": "SELECT",
+        "query": "",
+        "postgreSQLConfig": "c9c40b1c23399581",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 760,
+        "y": 720,
+        "wires": [
+            [
+                "ui-master-log-table"
+            ]
+        ]
+    },
+    {
+        "id": "ui-master-log-table",
+        "type": "ui-table",
+        "z": "etl-master-tab",
+        "group": "g-master-log",
+        "name": "",
+        "label": "ประวัติการบันทึก (PENDING = รอ ETL, REJECTED = ขัดกฎ พร้อมเหตุผล)",
+        "order": 1,
+        "width": 0,
+        "height": 8,
+        "maxrows": 50,
+        "passthru": false,
+        "autocols": true,
+        "showSearch": true,
+        "deselect": true,
+        "selectionType": "none",
+        "columns": [],
+        "action": "replace",
+        "className": "",
+        "x": 1000,
+        "y": 720,
+        "wires": [
+            []
+        ]
+    }
+]
