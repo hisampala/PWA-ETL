@@ -1,7 +1,7 @@
 {
   "uid": "water-asset-energy",
   "title": "04 · เครื่องสูบและพลังงาน",
-  "description": "สุขภาพเครื่องสูบ การบำรุงรักษาเชิงพยากรณ์ และพลังงานที่ใช้สูบจ่ายน้ำ ความชันของแนวโน้มคำนวณด้วย least squares ใน Python (etl/etl/jobs/insights.py)",
+  "description": "สุขภาพเครื่องสูบ การบำรุงรักษาเชิงพยากรณ์ และพลังงานที่ใช้สูบจ่ายน้ำ ความชันของแนวโน้มคำนวณด้วย least squares ใน Python (etl/etl/jobs/mart/insights/)",
   "tags": [
     "water",
     "etl",

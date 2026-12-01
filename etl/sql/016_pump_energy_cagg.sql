@@ -87,6 +87,6 @@ END $$;
 -- cagg_pump_5m ครอบคลุมทุกคอลัมน์ที่ตัวนั้นมี จึงไม่มีผู้ใช้เหลือแล้ว
 DROP MATERIALIZED VIEW IF EXISTS dw.cagg_pump_energy_5m;
 
--- การเติมข้อมูลย้อนหลังครั้งแรกทำที่ etl/etl/migrate.py (_bootstrap_caggs)
+-- การเติมข้อมูลย้อนหลังครั้งแรกทำที่ etl/etl/core/migrate.py (_bootstrap_caggs)
 -- ไม่ทำที่นี่ เพราะ refresh_continuous_aggregate() เป็น procedure
 -- ที่รันใน DO block ไม่ได้ (ต้องไม่อยู่ใน transaction)

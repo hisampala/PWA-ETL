@@ -20,7 +20,7 @@ from .logging_setup import get_logger
 
 log = get_logger(__name__)
 
-SQL_DIR = pathlib.Path(__file__).resolve().parent.parent / "sql"
+SQL_DIR = pathlib.Path(__file__).resolve().parent.parent.parent / "sql"
 
 # การรัน migration ซ้ำอาจเจอ object ที่มีอยู่แล้วในรูปแบบที่ IF NOT EXISTS ครอบไม่ได้
 # error กลุ่มนี้ข้ามได้อย่างปลอดภัย
@@ -35,6 +35,25 @@ _IGNORABLE = (
     # เพราะเป็นส่วนขยายสำหรับวัดผล ไม่ใช่สิ่งที่ pipeline ต้องใช้ทำงาน
     "shared_preload_libraries",
 )
+
+
+# CREATE INDEX IF NOT EXISTS ... ON schema.table
+# Postgres ขอ lock ตารางก่อนแล้วค่อยเช็กว่ามี index แล้วหรือไม่ บน hypertable จึงรอ lock จาก
+# policy_compression() ได้นานหลายนาที ทั้งที่ index มีอยู่แล้ว และ INSERT ของ Node-RED ต่อคิวค้างตามไป
+# (วัดเมื่อ 2026-11-29: migration ค้าง 2+ นาที, INSERT ค้าง 25 session)
+# จึงเช็กด้วย to_regclass ก่อน ซึ่งไม่ขอ lock ตาราง ถ้ามีแล้วข้ามได้เลย
+_CREATE_INDEX_RX = re.compile(
+    r"^\s*CREATE\s+(?:UNIQUE\s+)?INDEX\s+IF\s+NOT\s+EXISTS\s+(\w+)\s+ON\s+(?:ONLY\s+)?(\w+)\.\w+",
+    re.IGNORECASE,
+)
+
+
+def _index_exists(conn: psycopg.Connection, stmt: str) -> bool:
+    m = _CREATE_INDEX_RX.match(stmt)
+    if not m:
+        return False
+    row = conn.execute("SELECT to_regclass(%s) AS oid", (f"{m.group(2)}.{m.group(1)}",)).fetchone()
+    return bool(row and row["oid"] is not None)
 
 
 def _split_statements(text: str) -> list[str]:
@@ -83,6 +102,9 @@ def run() -> None:
             statements = _split_statements(path.read_text(encoding="utf-8"))
             applied = skipped = 0
             for stmt in statements:
+                if _index_exists(conn, stmt):
+                    skipped += 1
+                    continue
                 try:
                     conn.execute(stmt)
                     applied += 1

@@ -101,7 +101,7 @@ etl-job: ## รัน job เดียว เช่น make etl-job j=build_core
 	$(COMPOSE) exec etl python -m etl.cli $(j)
 
 parity: ## เทียบ pipeline แบบ pandas กับ quality.clean ว่าให้ผลตรงกัน
-	$(COMPOSE) exec etl python -m etl.parity $(args)
+	$(COMPOSE) exec etl python -m etl.transform.parity $(args)
 
 prefect: ## เปิด Prefect UI แล้วสลับ ETL ไปใช้ Prefect เป็นตัวจัดตารางงาน
 	ORCHESTRATOR=prefect $(COMPOSE) --profile prefect up -d prefect-server etl

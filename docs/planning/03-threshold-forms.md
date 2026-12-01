@@ -28,7 +28,7 @@
 
 | entity ใหม่ | เขียนลง | job ที่นำไปใช้ |
 |---|---|---|
-| `SETTING` | `ops.setting` | `apply_manual_master` ใน `jobs/dimensions.py` |
+| `SETTING` | `ops.setting` | `apply_manual_master` ใน `jobs/dw/dimensions/manual_master.py` |
 | `QUALITY_LIMIT` | `dw.ref_quality_limit` | เหมือนกัน |
 
 ต้องแก้ 3 จุด
@@ -36,7 +36,7 @@
 1. `etl/sql/013_manual_master.sql` → ขยาย `manual_master_entity_chk`
    ให้รับ `SETTING` และ `QUALITY_LIMIT` (ใช้ `DROP CONSTRAINT IF EXISTS` + `ADD CONSTRAINT`
    แบบเดียวกับที่เคยขยาย `action` ให้รับ `RELEASE`)
-2. `etl/etl/jobs/dimensions.py` → เพิ่ม `_apply_setting_upsert` และ `_apply_quality_limit_upsert`
+2. `etl/etl/jobs/dw/dimensions/manual_master.py` → เพิ่ม `_apply_setting_upsert` และ `_apply_quality_limit_upsert`
    ในฟังก์ชัน `apply_manual_master`
 3. `node-red-data/flows.json` → เพิ่มแท็บและหน้า
 

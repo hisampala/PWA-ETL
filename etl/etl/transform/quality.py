@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
-from .config import (
+from ..core.config import (
     AMI_RANGES,
     DMA_RANGES,
     PUMP_RANGES,

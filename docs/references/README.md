@@ -73,13 +73,13 @@
 
 | ค่า | ที่ใช้ | ระดับ | อยู่ที่ |
 |---|---|---|---|
-| โครงสร้าง water balance | NRW | 🟢 | `marts.py` → `NRW_DAILY_SQL` |
+| โครงสร้าง water balance | NRW | 🟢 | `jobs/mart/core_marts/` → `NRW_DAILY_SQL` |
 | สัมประสิทธิ์ UARL 18 / 0.8 / 25 | ILI | 🟢 | `sql/012_helpers.sql` → `dw.uarl_l_day()` |
 | 1 bar = 10.197 เมตรน้ำ | UARL | 🟢 | `sql/012_helpers.sql` → `dw.bar_to_m()` |
-| ขอบระดับ ILI 2 / 4 / 8 | จัดอันดับ DMA | 🟡 | `config.py` → `ili_good/acceptable/poor` |
-| ขอบระดับ NRW 15 / 25 / 35% | จัดระดับผลงาน | 🟡 | `config.py` → `nrw_*_pct` |
-| ช่วงเวลา MNF 01:00–04:00 | หาน้ำรั่ว | 🟡 | `config.py` → `mnf_window_*_hour` |
-| Night-Day Factor 21 | แปลง MNF เป็นรายวัน | 🟡 | `config.py` → `night_day_factor` |
+| ขอบระดับ ILI 2 / 4 / 8 | จัดอันดับ DMA | 🟡 | `core/config.py` → `ili_good/acceptable/poor` |
+| ขอบระดับ NRW 15 / 25 / 35% | จัดระดับผลงาน | 🟡 | `core/config.py` → `nrw_*_pct` |
+| ช่วงเวลา MNF 01:00–04:00 | หาน้ำรั่ว | 🟡 | `core/config.py` → `mnf_window_*_hour` |
+| Night-Day Factor 21 | แปลง MNF เป็นรายวัน | 🟡 | `core/config.py` → `night_day_factor` |
 | การใช้น้ำกลางคืนที่ปกติ 1.7–4.5 L/ราย/ชม. | MNF สุทธิ | 🟡 | `dim_dma.legit_night_use_l_conn_h` |
 | คลอรีนคงเหลือ 0.20–1.00 mg/L | คุณภาพน้ำ | 🟢/🟡 | `dw.ref_quality_limit` |
 | ความขุ่นไม่เกิน 4 NTU | คุณภาพน้ำ | 🟢 | `dw.ref_quality_limit` |
@@ -92,19 +92,19 @@
 | ค่าคงที่เวลาความร้อน 180 วินาที | จำลองเครื่องสูบ | 🔴 | `simulator/lib/pump.js` |
 | ค่าคงที่การสลายคลอรีน 0.035 /ชม. | จำลองคุณภาพน้ำ | 🟡 | `simulator/lib/quality.js` |
 | ความเร็วน้ำในท่อ 3.6 กม./ชม. | จำลองคุณภาพน้ำ | 🟡 | `simulator/lib/quality.js` |
-| เกณฑ์พลังงานจำเพาะ 0.32 kWh/m³ | เทียบพลังงาน | 🟡 | `config.py` → `energy_benchmark_kwh_m3` |
-| นิยาม MTBF / MTTR | ความน่าเชื่อถือ | 🟢 | `marts.py` → `RELIABILITY_SQL` |
-| น้ำหนักความสำคัญ A/B/C = 1.0/0.75/0.5 | คะแนนเสี่ยง | 🔴 | `insights.py` → `CRITICALITY_WEIGHT` |
-| สูตร health index (35/35/20/10) | สุขภาพเครื่องสูบ | 🔴 | `facts.py` → `FACT_PUMP_SQL` |
-| สูตรคะแนนความเสี่ยง | จัดลำดับงานซ่อม | 🔴 | `insights.py` |
-| สูตรคะแนนความเร่งด่วนของ DMA | จัดลำดับงานสำรวจ | 🔴 | `insights.py` |
-| อัตรากู้คืนน้ำ 0.70 | ประเมินผลตอบแทน | 🟡 | `insights.py` → `LEAK_RECOVERY_RATE` |
-| สัดส่วนใช้น้ำไม่ได้รับอนุญาต 0.5% | น้ำสูญเสียทางธุรกิจ (apparent loss) | 🟡 | `marts.py` → `unauthorized_pct` |
-| โทษของ flag คุณภาพข้อมูล | `dq_score` | 🔴 | `quality.py` → `FLAG_PENALTY` |
-| เกณฑ์ DQ warn 2% / critical 10% | ระดับผลตรวจ | 🔴 | `config.py` → `dq_*_ratio` |
-| ช่วงค่าที่เป็นไปได้ของค่าวัด | ตรวจ validity | 🟡 | `config.py` → `*_RANGES` |
-| เกณฑ์ 3 sigma, หน้าต่าง 90 ค่าวัด | ตรวจ anomaly | 🟡 | `facts.py` → `FACT_PUMP_SQL` |
-| health ที่ถือว่าต้องซ่อม 55 | วันถึงเกณฑ์ | 🔴 | `config.py` → `health_action_threshold` |
+| เกณฑ์พลังงานจำเพาะ 0.32 kWh/m³ | เทียบพลังงาน | 🟡 | `core/config.py` → `energy_benchmark_kwh_m3` |
+| นิยาม MTBF / MTTR | ความน่าเชื่อถือ | 🟢 | `jobs/mart/core_marts/` → `RELIABILITY_SQL` |
+| น้ำหนักความสำคัญ A/B/C = 1.0/0.75/0.5 | คะแนนเสี่ยง | 🔴 | `jobs/mart/insights/` → `CRITICALITY_WEIGHT` |
+| สูตร health index (35/35/20/10) | สุขภาพเครื่องสูบ | 🔴 | `jobs/dw/facts/` → `FACT_PUMP_SQL` |
+| สูตรคะแนนความเสี่ยง | จัดลำดับงานซ่อม | 🔴 | `jobs/mart/insights/` |
+| สูตรคะแนนความเร่งด่วนของ DMA | จัดลำดับงานสำรวจ | 🔴 | `jobs/mart/insights/` |
+| อัตรากู้คืนน้ำ 0.70 | ประเมินผลตอบแทน | 🟡 | `jobs/mart/insights/` → `LEAK_RECOVERY_RATE` |
+| สัดส่วนใช้น้ำไม่ได้รับอนุญาต 0.5% | น้ำสูญเสียทางธุรกิจ (apparent loss) | 🟡 | `jobs/mart/core_marts/` → `unauthorized_pct` |
+| โทษของ flag คุณภาพข้อมูล | `dq_score` | 🔴 | `transform/quality.py` → `FLAG_PENALTY` |
+| เกณฑ์ DQ warn 2% / critical 10% | ระดับผลตรวจ | 🔴 | `core/config.py` → `dq_*_ratio` |
+| ช่วงค่าที่เป็นไปได้ของค่าวัด | ตรวจ validity | 🟡 | `core/config.py` → `*_RANGES` |
+| เกณฑ์ 3 sigma, หน้าต่าง 90 ค่าวัด | ตรวจ anomaly | 🟡 | `jobs/dw/facts/` → `FACT_PUMP_SQL` |
+| health ที่ถือว่าต้องซ่อม 55 | วันถึงเกณฑ์ | 🔴 | `core/config.py` → `health_action_threshold` |
 
 นับได้ 🟢 เจ็ดค่า · 🟡 สิบสามค่า · 🔴 สิบค่า
 

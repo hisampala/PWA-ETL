@@ -27,7 +27,7 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
-from .config import VALID_PUMP_STATUSES, settings
+from ..core.config import VALID_PUMP_STATUSES, settings
 from .pipeline import REJECT_COL, Pipeline, Step, active, reject
 from .quality import FLAG_PENALTY, KIND_SPECS, KNOWN_ALARMS
 

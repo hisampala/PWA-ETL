@@ -10,7 +10,7 @@
 
 ## ระดับแถว
 
-อยู่ใน `etl/etl/quality.py` ฟังก์ชัน `clean(kind, payload, raw_id, ingest_ts)`
+อยู่ใน `etl/etl/transform/quality.py` ฟังก์ชัน `clean(kind, payload, raw_id, ingest_ts)`
 
 เหตุที่เก็บกฎไว้ใน Python ไม่ใช่ซ่อนใน SQL: อ่านรู้เรื่อง เขียน unit test ได้
 และเพิ่มค่าวัดตัวใหม่ได้ที่เดียว
@@ -52,7 +52,7 @@ dq_score = max(0, 1.0 − ผลรวมโทษของทุก flag ที
 
 ### ช่วงค่าที่เป็นไปได้
 
-อยู่ใน `etl/etl/config.py` **เป็นข้อเท็จจริงของอุปกรณ์ ไม่ใช่เกณฑ์ที่ปรับได้**
+อยู่ใน `etl/etl/core/config.py` **เป็นข้อเท็จจริงของอุปกรณ์ ไม่ใช่เกณฑ์ที่ปรับได้**
 (ดู [ADR 0005](../planning/adr/0005-what-must-not-be-configurable.md))
 
 | ชนิด | ตัวอย่างช่วง |
@@ -114,7 +114,7 @@ compliance_pct = จำนวนที่ผ่าน / จำนวนที่
 
 ## ระดับตาราง
 
-อยู่ใน `etl/etl/jobs/quality_checks.py` รันทุก 180 วินาที
+อยู่ใน `etl/etl/jobs/quality/` รันทุก 180 วินาที
 ผลลง `ops.dq_result` และสรุปรายวันลง `mart.dq_daily`
 
 ### 12 check แยกตาม 5 มิติ
@@ -278,16 +278,16 @@ log ไว้จะโกหก — จำนวนแถวที่อ่า�
 
 ## กฎอยู่ที่ไหน และใครเป็นฉบับอ้างอิง
 
-กฎทุกข้อเขียนครั้งเดียวใน [`quality.py`](../../etl/etl/quality.py) เป็น `KIND_SPECS`
+กฎทุกข้อเขียนครั้งเดียวใน [`transform/quality.py`](../../etl/etl/transform/quality.py) เป็น `KIND_SPECS`
 กับ `RangeRule` ส่วนตัวที่รันจริงบนข้อมูลคือ pipeline แบบ DataFrame ใน
-[`transforms.py`](../../etl/etl/transforms.py) ซึ่งอ่านสเปกชุดเดียวกัน ไม่ได้เขียนกฎซ้ำ
+[`transform/transforms.py`](../../etl/etl/transform/transforms.py) ซึ่งอ่านสเปกชุดเดียวกัน ไม่ได้เขียนกฎซ้ำ
 
 | ไฟล์ | บทบาท |
 |---|---|
-| `quality.py` → `KIND_SPECS` | นิยามของกฎ ทั้งสองทางอ่านจากที่นี่ |
-| `quality.py` → `clean()` | ฉบับอ้างอิง ทำทีละแถว ใช้ตรวจความถูกต้องของอีกทาง |
-| `transforms.py` → `build_pipeline()` | ตัวที่รันจริง ทำทั้ง batch |
-| `parity.py` | เทียบสองทางว่าให้ผลตรงกันทุกคอลัมน์ |
+| `transform/quality.py` → `KIND_SPECS` | นิยามของกฎ ทั้งสองทางอ่านจากที่นี่ |
+| `transform/quality.py` → `clean()` | ฉบับอ้างอิง ทำทีละแถว ใช้ตรวจความถูกต้องของอีกทาง |
+| `transform/transforms.py` → `build_pipeline()` | ตัวที่รันจริง ทำทั้ง batch |
+| `transform/parity.py` | เทียบสองทางว่าให้ผลตรงกันทุกคอลัมน์ |
 
 เหตุที่ต้องเก็บสองทาง: `clean()` เป็นตัวที่สร้าง `stg` ทั้งหมดที่มีอยู่
 ถ้าทางใหม่ให้ผลต่างแม้แต่จุดเดียว ตัวเลขคุณภาพข้อมูลย้อนหลังจะเทียบกับข้อมูลใหม่ไม่ได้
@@ -316,7 +316,7 @@ make parity args=synthetic  # เฉพาะเคสที่สร้าง�
 | 2 + 2n | `UNKNOWN_STATUS` |
 | 3 + 2n | `UNKNOWN_ALARM` |
 
-เคสที่พิสูจน์เรื่องนี้โดยตรงอยู่ใน `parity.py`: ค่าวัดตัวแรกหลุดช่วงกับตัวหลังเป็น null
+เคสที่พิสูจน์เรื่องนี้โดยตรงอยู่ใน `transform/parity.py`: ค่าวัดตัวแรกหลุดช่วงกับตัวหลังเป็น null
 แล้วสลับกัน ลำดับ flag ต้องกลับกันด้วย
 
 ### ข้อต่างที่ยอมรับไว้ หนึ่งข้อ

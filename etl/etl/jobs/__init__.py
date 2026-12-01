@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from .dimensions import load_dimensions, register_unknown_devices
-from .facts import (
+from .dw.dimensions import load_dimensions, register_unknown_devices
+from .dw.facts import (
     load_alarm_episodes,
     load_fact_dma_flow,
     load_fact_meter_readings,
@@ -15,9 +15,9 @@ from .facts import (
     load_hourly_facts,
     load_work_orders,
 )
-from .insights import build_leakage_candidates, build_maintenance_priority
-from .marts import build_core_marts
-from .quality_checks import run_quality_checks
+from .mart.core_marts import build_core_marts
+from .mart.insights import build_leakage_candidates, build_maintenance_priority
+from .quality import run_quality_checks
 from .stage import (
     stage_ami_readings,
     stage_dma_billing,

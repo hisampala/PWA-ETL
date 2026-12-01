@@ -23,7 +23,7 @@
 
 ## กำลังไฮดรอลิก 🟢
 
-[`etl/etl/jobs/facts.py`](../../etl/etl/jobs/facts.py) → `FACT_PUMP_SQL`
+[`etl/etl/jobs/dw/facts/pump.py`](../../etl/etl/jobs/dw/facts/pump.py) → `FACT_PUMP_SQL`
 
 กำลังที่ส่งเข้าไปในน้ำจริง
 
@@ -84,7 +84,7 @@ specific_energy (kWh/m³) = energy_kwh / volume_m3
 
 ### เกณฑ์เทียบ 0.32 kWh/m³ 🟡
 
-[`etl/etl/config.py:152`](../../etl/etl/config.py#L152) → `energy_benchmark_kwh_m3`
+[`etl/etl/core/config.py:152`](../../etl/etl/core/config.py#L152) → `energy_benchmark_kwh_m3`
 
 **ค่านี้เทียบได้เฉพาะกับระบบที่มีความสูงที่ต้องสูบใกล้เคียงกัน**
 
@@ -129,7 +129,7 @@ CASE WHEN s.specific_energy_kwh_m3 > %(energy_benchmark)s * 1.6
 
 ## พลังงานต่อน้ำจำหน่าย 🟡
 
-[`etl/etl/jobs/marts.py`](../../etl/etl/jobs/marts.py) → `ENERGY_PERFORMANCE_SQL`
+[`etl/etl/jobs/mart/core_marts/energy_performance.py`](../../etl/etl/jobs/mart/core_marts/energy_performance.py) → `ENERGY_PERFORMANCE_SQL`
 
 ```
 kwh_per_billed_m3 = energy_kwh / billed_volume_m3
@@ -180,14 +180,14 @@ kwh_per_billed_m3 = specific_energy / (1 − NRW_fraction)
 
 | ค่า | ระดับ | อยู่ที่ |
 |---|---|---|
-| กำลังไฮดรอลิก Q×H/367 | 🟢 | `facts.py` → `FACT_PUMP_SQL` |
-| ประสิทธิภาพรวม | 🟢 | `facts.py` → `FACT_PUMP_SQL` |
-| เพดานประสิทธิภาพ 95% | 🔴 | `facts.py` → `FACT_PUMP_SQL` |
-| เกณฑ์ `EFFICIENCY_LOSS` ต่ำกว่า 35% | 🔴 | `facts.py` → `FACT_PUMP_SQL` |
-| พลังงานจำเพาะ (สูตร) | 🟢 | `facts.py` → `FACT_PUMP_SQL` |
-| เกณฑ์ 0.32 kWh/m³ | 🟡 | `config.py:152` |
-| ตัวคูณ `ENERGY_EXCESS` 1.6 | 🔴 | `facts.py` → `FACT_PUMP_SQL` |
-| พลังงานต่อน้ำจำหน่าย | 🟡 | `marts.py` → `ENERGY_PERFORMANCE_SQL` |
+| กำลังไฮดรอลิก Q×H/367 | 🟢 | `jobs/dw/facts/` → `FACT_PUMP_SQL` |
+| ประสิทธิภาพรวม | 🟢 | `jobs/dw/facts/` → `FACT_PUMP_SQL` |
+| เพดานประสิทธิภาพ 95% | 🔴 | `jobs/dw/facts/` → `FACT_PUMP_SQL` |
+| เกณฑ์ `EFFICIENCY_LOSS` ต่ำกว่า 35% | 🔴 | `jobs/dw/facts/` → `FACT_PUMP_SQL` |
+| พลังงานจำเพาะ (สูตร) | 🟢 | `jobs/dw/facts/` → `FACT_PUMP_SQL` |
+| เกณฑ์ 0.32 kWh/m³ | 🟡 | `core/config.py:152` |
+| ตัวคูณ `ENERGY_EXCESS` 1.6 | 🔴 | `jobs/dw/facts/` → `FACT_PUMP_SQL` |
+| พลังงานต่อน้ำจำหน่าย | 🟡 | `jobs/mart/core_marts/` → `ENERGY_PERFORMANCE_SQL` |
 | ค่าไฟอัตราเดียว | 🟡 | `dim_station.power_tariff_thb_kwh` |
 
 ## สิ่งที่ยังต้องไปตรวจ

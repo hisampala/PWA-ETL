@@ -5,8 +5,8 @@ pipeline ใหม่แทนที่ `quality.clean` ได้เมื่อ
 ถ้าสองทางให้ผลต่างกัน ตัวเลขคุณภาพข้อมูลย้อนหลังจะเทียบกับข้อมูลใหม่ไม่ได้
 
 เรียกใช้
-    docker compose exec etl python -m etl.parity              # ทุกชนิด 20,000 แถว
-    docker compose exec etl python -m etl.parity pump 100000  # ชนิดเดียว จำนวนที่ระบุ
+    docker compose exec etl python -m etl.transform.parity              # ทุกชนิด 20,000 แถว
+    docker compose exec etl python -m etl.transform.parity pump 100000  # ชนิดเดียว จำนวนที่ระบุ
 
 ออกด้วย exit code 1 เมื่อพบความต่าง และพิมพ์แถวแรกที่ต่างกันพร้อมค่าทั้งสองฝั่ง
 """
@@ -18,8 +18,8 @@ import sys
 
 import pandas as pd
 
-from . import db
-from .logging_setup import get_logger
+from ..core import db
+from ..core.logging_setup import get_logger
 from .quality import KIND_SPECS, RowRejected, clean
 from .transforms import build_pipeline
 

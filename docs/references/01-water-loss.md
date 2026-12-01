@@ -38,7 +38,7 @@ NRW = น้ำเข้า DMA − น้ำจำหน่าย
 หรือคู่มือที่การประปาใช้อยู่ ชื่อหมวดในรายงานทางการควรใช้ชื่อตามเอกสารนั้น
 ไม่ใช่ชื่อที่แปลไว้ในระบบนี้
 
-**อยู่ที่** `etl/etl/jobs/marts.py` → `NRW_DAILY_SQL`
+**อยู่ที่** `etl/etl/jobs/mart/core_marts/nrw_daily.py` → `NRW_DAILY_SQL`
 
 ---
 
@@ -125,12 +125,12 @@ IWA และ World Bank Institute แบ่งเป็นสี่ระดั
 - ใช้ชุดเข้ม (2/4/8) → ตั้งเป้าสูง แต่เสี่ยงที่ทุก DMA ขึ้นสีแดงหมดจนไม่ช่วยจัดลำดับ
 - ใช้ชุดผ่อน → สะท้อนบริบทจริงกว่า แต่ต้องอธิบายได้ว่าทำไมผ่อน
 
-ตัวเลขนี้แก้ได้จาก `config.py` (และหลัง[งาน 02](../planning/02-settings-in-db.md)
+ตัวเลขนี้แก้ได้จาก `core/config.py` (และหลัง[งาน 02](../planning/02-settings-in-db.md)
 จะแก้ได้จาก `ops.setting`)
 
 **ต้องตรวจ** เอกสารแนวทางฉบับจริง และข้อมูลเทียบเคียงของการประปาในประเทศ
 
-**อยู่ที่** `etl/etl/config.py` → `ili_good`, `ili_acceptable`, `ili_poor`
+**อยู่ที่** `etl/etl/core/config.py` → `ili_good`, `ili_acceptable`, `ili_poor`
 
 ---
 
@@ -157,7 +157,7 @@ NRW % มีประโยชน์สองอย่าง: เทียบก
 (DMA พาณิชย์ 12%, จัดสรร 15%, ชุมชนหนาแน่น 18%, ชานเมือง 20%)
 ค่าเหล่านี้กำหนดขึ้นเองและควรแทนที่ด้วยเป้าที่องค์กรกำหนดจริง
 
-**อยู่ที่** `etl/etl/config.py` → `nrw_good_pct`, `nrw_acceptable_pct`, `nrw_poor_pct`
+**อยู่ที่** `etl/etl/core/config.py` → `nrw_good_pct`, `nrw_acceptable_pct`, `nrw_poor_pct`
 และ `dw.dim_dma.nrw_target_pct`
 
 ---
@@ -176,7 +176,7 @@ NRW % มีประโยชน์สองอย่าง: เทียบก
 
 ระบบตั้งค่าได้ที่ `MNF_START_HOUR` และ `MNF_END_HOUR`
 
-**อยู่ที่** `etl/etl/config.py` → `mnf_window_start_hour`, `mnf_window_end_hour`
+**อยู่ที่** `etl/etl/core/config.py` → `mnf_window_start_hour`, `mnf_window_end_hour`
 
 ---
 
@@ -203,7 +203,7 @@ NDF = Σ ของทุกชั่วโมง ( แรงดันชั่�
 การคำนวณค่าจริงต่อ DMA เป็นงานที่ควรทำเมื่อมีข้อมูลสะสม 2–4 สัปดาห์
 และจะแม่นกว่าค่า 21 ที่ตั้งไว้มาก
 
-**อยู่ที่** `etl/etl/config.py` → `night_day_factor`
+**อยู่ที่** `etl/etl/core/config.py` → `night_day_factor`
 
 ---
 
@@ -253,7 +253,7 @@ NDF = Σ ของทุกชั่วโมง ( แรงดันชั่�
 **ผลถ้าตั้งผิด** ค่านี้ใช้แยกน้ำสูญเสียทางธุรกิจ ออกจากน้ำสูญเสียทางกายภาพ
 ถ้าตั้งสูงเกินจริง จะประเมินน้ำสูญเสียทางกายภาพต่ำกว่าความจริง และส่งทีมสำรวจไปน้อยกว่าที่ควร
 
-**อยู่ที่** `etl/etl/jobs/marts.py` → พารามิเตอร์ `unauthorized_pct` ของ `build_core_marts`
+**อยู่ที่** `etl/etl/jobs/mart/core_marts/build.py` → พารามิเตอร์ `unauthorized_pct` ของ `build_core_marts`
 (ฝังในโค้ด — [งาน 02](../planning/02-settings-in-db.md) จะย้ายไป `ops.setting`)
 
 ---
@@ -300,7 +300,7 @@ recoverable = max(0, น้ำสูญเสียทางกายภาพ �
 ระบบเก็บ `fact_work_order.water_saved_m3_day` ไว้แล้ว
 เมื่อมีข้อมูลสะสมพอ จะคำนวณอัตราจริงได้
 
-**อยู่ที่** `etl/etl/jobs/insights.py` → `LEAK_RECOVERY_RATE`
+**อยู่ที่** `etl/etl/jobs/mart/insights/leakage.py` → `LEAK_RECOVERY_RATE`
 (ฝังในโค้ด — [งาน 02](../planning/02-settings-in-db.md) จะย้ายไป `ops.setting`)
 
 ---
@@ -321,7 +321,7 @@ day_scale = 86400 / covered_seconds   ถ้า covered_seconds >= 900
 15 นาทีคือจุดที่ตัวคูณไม่เกิน 96 เท่า ซึ่งยังพอรับความคลาดเคลื่อนได้
 ถ้าต้องการเข้มกว่านี้ให้เพิ่มเป็น 1800 วินาที (30 นาที)
 
-**อยู่ที่** `etl/etl/jobs/marts.py` → `NRW_DAILY_SQL` ใน CTE `final`
+**อยู่ที่** `etl/etl/jobs/mart/core_marts/nrw_daily.py` → `NRW_DAILY_SQL` ใน CTE `final`
 
 
 ---

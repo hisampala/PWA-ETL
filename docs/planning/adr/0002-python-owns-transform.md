@@ -23,7 +23,7 @@
 |---|---|---|
 | กฎระดับแถว | Python | `quality.clean()` — parse, cast, ตรวจช่วง, ให้คะแนน |
 | รวม / lookup / window | SQL ที่ Python สั่ง | `FACT_PUMP_SQL`, `DMA_HOURLY_SQL` |
-| แบบจำลองและการจัดอันดับ | Python | `insights.py` — least squares, คะแนนความเสี่ยง |
+| แบบจำลองและการจัดอันดับ | Python | `jobs/mart/insights/` — least squares, คะแนนความเสี่ยง |
 
 Node-RED ไม่มีกฎธุรกิจเลย (ดู [ADR 0001](0001-raw-landing-zone.md))
 Grafana ไม่มีกฎธุรกิจเลย — ทุก panel อ่านจาก schema `mart`
@@ -31,7 +31,7 @@ Grafana ไม่มีกฎธุรกิจเลย — ทุก panel อ
 ## เหตุผล
 
 **กฎระดับแถวอยู่ใน Python** เพราะอ่านรู้เรื่องและทดสอบได้
-กฎ 8 flag ใน `quality.py` ถ้าเขียนเป็น SQL จะกลายเป็น `CASE` ซ้อนกันหลายชั้น
+กฎ 8 flag ใน `transform/quality.py` ถ้าเขียนเป็น SQL จะกลายเป็น `CASE` ซ้อนกันหลายชั้น
 ที่แก้แล้วไม่มั่นใจ และเพิ่มค่าวัดตัวใหม่ต้องแก้หลายที่
 
 **การรวมอยู่ใน SQL** เพราะทำงานข้างข้อมูล ที่ 250 msg/s การดึงข้อมูลเข้า Python
@@ -51,7 +51,7 @@ panel ละเวอร์ชัน และตอบไม่ได้ว่�
 ก็ใช้กฎชุดเดิมได้โดยไม่ต้องเขียนซ้ำ ซึ่งพิสูจน์แล้วตอนทำฟอร์มข้อมูลหลัก
 (ดู [ADR 0003](0003-master-data-via-log.md))
 
-**SQL ยาว** `marts.py` กับ `insights.py` มี SQL ฝังเป็น string หลายร้อยบรรทัด
+**SQL ยาว** `jobs/mart/core_marts/` กับ `jobs/mart/insights/` มี SQL ฝังเป็น string หลายร้อยบรรทัด
 ซึ่งไม่มี syntax highlighting และ linter ตรวจไม่ได้
 ราคานี้ยอมจ่าย แต่ถ้ายาวขึ้นอีกควรพิจารณา dbt (ดู [แผนงาน 06](../06-backlog.md))
 

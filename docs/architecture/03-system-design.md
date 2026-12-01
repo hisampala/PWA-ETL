@@ -43,7 +43,7 @@
 | Q7 | สืบย้อนตัวเลขกลับถึงข้อความต้นทาง | ภายใน 7 วัน | ✅ |
 
 **Q5 ยังทำได้แค่บางส่วน** เกณฑ์ที่อยู่ใน `dw.dim_*` และ `dw.ref_quality_limit`
-แก้ได้โดยไม่ deploy แต่เกณฑ์ที่อยู่ใน `config.py` (เช่นขอบ ILI, น้ำหนัก health index)
+แก้ได้โดยไม่ deploy แต่เกณฑ์ที่อยู่ใน `core/config.py` (เช่นขอบ ILI, น้ำหนัก health index)
 ยังต้องแก้โค้ดและ restart ดู [`../planning/02-settings-in-db.md`](../planning/02-settings-in-db.md)
 
 ### สิ่งที่ตั้งใจไม่ทำ

@@ -158,7 +158,7 @@ flowchart LR
 แถวในช่วง 5 วินาทีนั้นมีมากกว่า 5,000 แถว ขอบบนจึงไม่เคยพ้นจุดเริ่ม
 job รายงาน SUCCESS และเขียนครบ batch ทุกรอบ แต่ pipeline ไม่เดินหน้าเลย
 
-ทุก job ที่เดิน cursor ด้วยเวลาจึงใช้ [`runlog.batch_bound`](../../etl/etl/runlog.py)
+ทุก job ที่เดิน cursor ด้วยเวลาจึงใช้ [`runlog.batch_bound`](../../etl/etl/core/runlog.py)
 หาขอบบนก่อน แล้ว SQL กั้นด้วย `<= hi` ไม่ใช่ `LIMIT`
 
 ```mermaid
@@ -250,7 +250,7 @@ SELECT job_name, last_value,
 
 | สาเหตุ | ขอบเขต |
 |---|---|
-| พบว่ากฎ `quality.py` ตีความผิด | จาก `raw` ใหม่ทั้งหมด |
+| พบว่ากฎ `transform/quality.py` ตีความผิด | จาก `raw` ใหม่ทั้งหมด |
 | สูตรใน fact ผิด | จาก `stg` ใหม่ |
 | เกณฑ์ใน mart เปลี่ยนและต้องการให้มีผลย้อนหลัง | จาก `dw` ใหม่ |
 | dimension join หลุด ข้อมูลหายจาก warehouse | จาก `stg` ใหม่ |

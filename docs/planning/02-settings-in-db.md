@@ -5,7 +5,7 @@
 ## ปัญหา
 
 เกณฑ์เชิงธุรกิจทั้งหมดอ่านจาก environment variable ตอน container start แล้วแช่อยู่ใน
-frozen dataclass ที่ `etl/etl/config.py` ผลคือ
+frozen dataclass ที่ `etl/etl/core/config.py` ผลคือ
 
 - แก้เกณฑ์ต้อง restart container ซึ่งทำให้ ETL หยุดและเกิดของค้าง
 - ไม่มีบันทึกว่าใครแก้อะไรเมื่อไร ต่างจากข้อมูลหลักที่มี audit trail แล้ว
@@ -41,8 +41,8 @@ frozen dataclass ที่ `etl/etl/config.py` ผลคือ
 | `dq_critical_ratio` | env | float | 0.10 | เหมือนกัน |
 | `mart_lookback_days` | env | int | 7 | ช่วงย้อนหลังที่สร้าง mart ใหม่ |
 | `default_min_pressure_bar` | env | float | 1.0 | แรงดันขั้นต่ำของ DMA ที่ไม่ได้ระบุไว้ |
-| `leak_recovery_rate` | **ฝังในโค้ด** `insights.py:117` | float | 0.70 | ปริมาณและมูลค่าน้ำที่ประเมินว่ากู้คืนได้ |
-| `unauthorized_use_pct` | **ฝังในโค้ด** `marts.py` | float | 0.5 | การแยกน้ำสูญเสียทางธุรกิจ (apparent loss) ออกจากน้ำสูญเสียทางกายภาพ |
+| `leak_recovery_rate` | **ฝังในโค้ด** `jobs/mart/insights/` | float | 0.70 | ปริมาณและมูลค่าน้ำที่ประเมินว่ากู้คืนได้ |
+| `unauthorized_use_pct` | **ฝังในโค้ด** `jobs/mart/core_marts/` | float | 0.5 | การแยกน้ำสูญเสียทางธุรกิจ (apparent loss) ออกจากน้ำสูญเสียทางกายภาพ |
 
 ## สิ่งที่ต้องทำ
 
@@ -89,7 +89,7 @@ SELECT key, value, value_type, unit, min_value, max_value,
   FROM ops.setting ORDER BY key;
 ```
 
-### 2.2 เปลี่ยนตัวอ่าน config — `etl/etl/config.py`
+### 2.2 เปลี่ยนตัวอ่าน config — `etl/etl/core/config.py`
 
 `Settings` เป็น `@dataclass(frozen=True)` ที่สร้างครั้งเดียวตอน import
 ต้องแยกเป็นสองส่วน
@@ -122,10 +122,10 @@ def load_rules() -> BusinessRules:
 
 | ไฟล์ | จุดที่ต้องแก้ |
 |---|---|
-| `etl/etl/jobs/facts.py` | `load_fact_pump_telemetry` ส่ง `energy_benchmark` เข้า SQL |
-| `etl/etl/jobs/marts.py` | `build_core_marts` ส่ง `nrw_good/acceptable/poor`, `mnf_start/end`, `night_day_factor`, `unauthorized_pct`, `benchmark`, `lo_date` |
-| `etl/etl/jobs/insights.py` | `build_leakage_candidates` ใช้ `ili_*`, `LEAK_RECOVERY_RATE`; `build_maintenance_priority` ใช้ `health_action_threshold` |
-| `etl/etl/jobs/quality_checks.py` | `run_quality_checks` ใช้ `dq_warn_ratio`, `dq_critical_ratio` |
+| `etl/etl/jobs/dw/facts/pump.py` | `load_fact_pump_telemetry` ส่ง `energy_benchmark` เข้า SQL |
+| `etl/etl/jobs/mart/core_marts/build.py` | `build_core_marts` ส่ง `nrw_good/acceptable/poor`, `mnf_start/end`, `night_day_factor`, `unauthorized_pct`, `benchmark`, `lo_date` |
+| `etl/etl/jobs/mart/insights/leakage.py` | `build_leakage_candidates` ใช้ `ili_*`, `LEAK_RECOVERY_RATE`; `build_maintenance_priority` ใช้ `health_action_threshold` |
+| `etl/etl/jobs/quality/run.py` | `run_quality_checks` ใช้ `dq_warn_ratio`, `dq_critical_ratio` |
 
 ย้าย `LEAK_RECOVERY_RATE` ออกจาก module-level constant ไปเป็นค่าที่รับเข้ามา
 และเปลี่ยน `"unauthorized_pct": 0.5` ที่ hardcode ใน `build_core_marts` เป็นค่าจาก rules

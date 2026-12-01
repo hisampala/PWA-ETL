@@ -45,7 +45,7 @@ apparent แก้ด้วยการเปลี่ยนมาตรแล�
 real แก้ด้วยการซ่อมท่อและคุมแรงดัน
 ถ้ารวมกันเป็นก้อนเดียวแล้วเรียกว่า "น้ำสูญเสีย" จะตัดสินใจลงทุนผิด
 
-คำนวณที่ `etl/etl/jobs/marts.py` → `NRW_DAILY_SQL`
+คำนวณที่ `etl/etl/jobs/mart/core_marts/nrw_daily.py` → `NRW_DAILY_SQL`
 
 ### การปรับเป็นอัตราต่อวันเต็ม
 
@@ -141,7 +141,7 @@ nrw_pct <= nrw_poor_pct        → POOR         (35%)
 
 ## 2 · การจัดอันดับ DMA ที่ควรสำรวจท่อรั่ว
 
-คำนวณด้วย Python ที่ `etl/etl/jobs/insights.py` → `build_leakage_candidates()`
+คำนวณด้วย Python ที่ `etl/etl/jobs/mart/insights/leakage.py` → `build_leakage_candidates()`
 
 ### ความชันของแนวโน้ม
 
@@ -192,7 +192,7 @@ recoverable_thb_year = recoverable_m3_day × 365 × (tariff_thb_m3 + production_
 
 ## 3 · ระดับบริการ
 
-คำนวณที่ `etl/etl/jobs/marts.py` → `SERVICE_LEVEL_SQL`
+คำนวณที่ `etl/etl/jobs/mart/core_marts/service_level.py` → `SERVICE_LEVEL_SQL`
 
 | ค่า | สูตร |
 |---|---|
@@ -224,7 +224,7 @@ pressure_samples = 0                   → NO_DATA
 ## 4 · คุณภาพน้ำ
 
 เกณฑ์อ่านจากตาราง `dw.ref_quality_limit` ไม่ hardcode
-การเทียบทำตอนโหลดเข้า `fact_water_quality` ที่ `etl/etl/jobs/facts.py` → `FACT_QUALITY_SQL`
+การเทียบทำตอนโหลดเข้า `fact_water_quality` ที่ `etl/etl/jobs/dw/facts/water_quality.py` → `FACT_QUALITY_SQL`
 
 | พารามิเตอร์ | เกณฑ์ที่ตั้งไว้ | รหัสเมื่อไม่ผ่าน |
 |---|---|---|
@@ -280,7 +280,7 @@ ETL ไม่ได้ทำนายคลอรีน แต่วัดแล
 
 ### ไฮดรอลิกและพลังงาน
 
-คำนวณที่ `etl/etl/jobs/facts.py` → `FACT_PUMP_SQL`
+คำนวณที่ `etl/etl/jobs/dw/facts/pump.py` → `FACT_PUMP_SQL`
 
 | ค่า | สูตร |
 |---|---|
@@ -338,7 +338,7 @@ fact ในอดีตจึงคำนวณด้วยเกณฑ์ที
 
 ### การจัดอันดับงานบำรุงรักษา
 
-คำนวณที่ `etl/etl/jobs/insights.py` → `build_maintenance_priority()`
+คำนวณที่ `etl/etl/jobs/mart/insights/maintenance.py` → `build_maintenance_priority()`
 
 ```
 วันถึงเกณฑ์ = (health_ปัจจุบัน − health_action_threshold) / |health_slope|
@@ -370,7 +370,7 @@ fact ในอดีตจึงคำนวณด้วยเกณฑ์ที
 
 ### ความน่าเชื่อถือ
 
-คำนวณที่ `etl/etl/jobs/marts.py` → `RELIABILITY_SQL`
+คำนวณที่ `etl/etl/jobs/mart/core_marts/reliability.py` → `RELIABILITY_SQL`
 
 ```
 MTBF (ชม.)        = uptime_minutes / 60 / failure_count
@@ -385,7 +385,7 @@ availability_pct = 100 × uptime / (uptime + downtime)
 
 ## 6 · พลังงาน
 
-คำนวณที่ `etl/etl/jobs/marts.py` → `ENERGY_PERFORMANCE_SQL`
+คำนวณที่ `etl/etl/jobs/mart/core_marts/energy_performance.py` → `ENERGY_PERFORMANCE_SQL`
 
 | ค่า | สูตร |
 |---|---|
@@ -427,17 +427,17 @@ fail_ratio >= warn_ratio     → warning
 
 | กลุ่มสูตร | ไฟล์ |
 |---|---|
-| ค่าทางไฟฟ้าและไฮดรอลิกของเครื่องสูบ, health index, anomaly | `etl/etl/jobs/facts.py` → `FACT_PUMP_SQL` |
-| แรงดันเทียบเกณฑ์, ตรวจท่อแตกด้วย 3 sigma | `etl/etl/jobs/facts.py` → `FACT_DMA_FLOW_SQL` |
-| เทียบเกณฑ์คุณภาพน้ำ | `etl/etl/jobs/facts.py` → `FACT_QUALITY_SQL` |
-| water balance รายชั่วโมง | `etl/etl/jobs/facts.py` → `DMA_HOURLY_SQL` |
-| NRW, UARL, ILI, MNF, มูลค่าความสูญเสีย | `etl/etl/jobs/marts.py` → `NRW_DAILY_SQL` |
-| ระดับบริการ | `etl/etl/jobs/marts.py` → `SERVICE_LEVEL_SQL` |
-| compliance คุณภาพน้ำรายวัน | `etl/etl/jobs/marts.py` → `WATER_QUALITY_SQL` |
-| MTBF / MTTR | `etl/etl/jobs/marts.py` → `RELIABILITY_SQL` |
-| พลังงานและ kWh ต่อน้ำจำหน่าย | `etl/etl/jobs/marts.py` → `ENERGY_PERFORMANCE_SQL` |
-| ความชันของแนวโน้ม, คะแนนความเร่งด่วน, คะแนนความเสี่ยง | `etl/etl/jobs/insights.py` |
-| กฎคุณภาพข้อมูลระดับแถว | `etl/etl/quality.py` |
+| ค่าทางไฟฟ้าและไฮดรอลิกของเครื่องสูบ, health index, anomaly | `etl/etl/jobs/dw/facts/pump.py` → `FACT_PUMP_SQL` |
+| แรงดันเทียบเกณฑ์, ตรวจท่อแตกด้วย 3 sigma | `etl/etl/jobs/dw/facts/dma_flow.py` → `FACT_DMA_FLOW_SQL` |
+| เทียบเกณฑ์คุณภาพน้ำ | `etl/etl/jobs/dw/facts/water_quality.py` → `FACT_QUALITY_SQL` |
+| water balance รายชั่วโมง | `etl/etl/jobs/dw/facts/hourly.py` → `DMA_HOURLY_SQL` |
+| NRW, UARL, ILI, MNF, มูลค่าความสูญเสีย | `etl/etl/jobs/mart/core_marts/nrw_daily.py` → `NRW_DAILY_SQL` |
+| ระดับบริการ | `etl/etl/jobs/mart/core_marts/service_level.py` → `SERVICE_LEVEL_SQL` |
+| compliance คุณภาพน้ำรายวัน | `etl/etl/jobs/mart/core_marts/water_quality.py` → `WATER_QUALITY_SQL` |
+| MTBF / MTTR | `etl/etl/jobs/mart/core_marts/reliability.py` → `RELIABILITY_SQL` |
+| พลังงานและ kWh ต่อน้ำจำหน่าย | `etl/etl/jobs/mart/core_marts/energy_performance.py` → `ENERGY_PERFORMANCE_SQL` |
+| ความชันของแนวโน้ม, คะแนนความเร่งด่วน, คะแนนความเสี่ยง | `etl/etl/jobs/mart/insights/` |
+| กฎคุณภาพข้อมูลระดับแถว | `etl/etl/transform/quality.py` |
 | UARL, แปลง bar เป็นเมตร, date_sk, shift_sk | `etl/sql/012_helpers.sql` |
 | เกณฑ์คุณภาพน้ำ (ข้อมูล ไม่ใช่โค้ด) | `dw.ref_quality_limit` |
 | ฟิสิกส์ของการจำลอง (ไม่ใช่การวิเคราะห์) | `simulator/lib/pump.js`, `dma.js`, `quality.js` |

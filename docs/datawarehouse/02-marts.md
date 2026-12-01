@@ -264,7 +264,7 @@ make rebuild-marts
 ปลอดภัยทุกเมื่อ เพราะทุก job เขียนแบบ `ON CONFLICT ... DO UPDATE`
 และ `mart` เป็นผลคำนวณจาก `dw` ทั้งหมด ไม่มีข้อมูลที่หาจากที่อื่นไม่ได้
 
-**ต้องรันเมื่อ** แก้สูตรใน `marts.py` หรือ `insights.py`,
+**ต้องรันเมื่อ** แก้สูตรใน `jobs/mart/core_marts/` หรือ `jobs/mart/insights/`,
 แก้เกณฑ์ที่เปลี่ยนความหมายของ band, หรือ backfill ข้อมูลย้อนหลังเข้า `dw`
 
 **ช่วงย้อนหลังที่ job ปกติคำนวณคือ 7 วัน** (`MART_LOOKBACK_DAYS`)

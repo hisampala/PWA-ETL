@@ -51,9 +51,9 @@ needs only `make restart s=etl` — not `make build`. The simulator is **not** m
 
 ### There is no unit test suite
 
-`make parity` is the correctness gate. `etl/etl/quality.py` (`clean()`, row-at-a-time) is the
-**reference implementation** of every row-level rule; `etl/etl/transforms.py` is the pandas
-whole-batch version that actually runs. `etl/etl/parity.py` compares the two on real rows and
+`make parity` is the correctness gate. `etl/etl/transform/quality.py` (`clean()`, row-at-a-time) is the
+**reference implementation** of every row-level rule; `etl/etl/transform/transforms.py` is the pandas
+whole-batch version that actually runs. `etl/etl/transform/parity.py` compares the two on real rows and
 synthetic cases, column by column, including the *order* of `dq_flags`. Any change to row-level
 rules must land in both files and pass `make parity` (exit code 1 on the first difference).
 
@@ -75,11 +75,11 @@ be replayed with `make reset-watermarks`.
 ### Transform language per layer (deliberate)
 
 - `raw → stg` — **pandas**: per-row JSON interpretation, bounded by `batch_size` (~5k rows).
-  One `INSERT ... SELECT FROM unnest(...)` per batch via `etl/etl/bulkload.py`; never row-by-row
+  One `INSERT ... SELECT FROM unnest(...)` per batch via `etl/etl/core/bulkload.py`; never row-by-row
   INSERT (that was a measured 1,792 s / 723k calls regression).
-- `stg → dw` — **set-based SQL** (`jobs/facts.py`): dimension lookups, window functions and
+- `stg → dw` — **set-based SQL** (`jobs/dw/facts/`): dimension lookups, window functions and
   multi-million-row upserts run next to the data. Python only owns the time window and run log.
-- `dw → mart` — SQL in `jobs/marts.py` for grouping work; **Python** in `jobs/insights.py` for
+- `dw → mart` — SQL in `jobs/mart/core_marts/` for grouping work; **Python** in `jobs/mart/insights/` for
   the two marts needing regression + weighted ranking (`leakage_candidates`,
   `maintenance_priority`).
 
@@ -100,14 +100,14 @@ order and what `make etl-once` follows. Adding or re-timing a job means touching
 that must stay consistent:
 
 1. `jobs/__init__.py` — `JOBS`
-2. `main.py` — `_schedule()` plan (APScheduler, the default)
-3. `flows.py` — `JOB_INTERVALS` (Prefect, `ORCHESTRATOR=prefect`)
+2. `orchestration/scheduler.py` — `schedule_all()` plan (APScheduler, the default)
+3. `orchestration/flows.py` — `JOB_INTERVALS` (Prefect, `ORCHESTRATOR=prefect`)
 
 Both orchestrators call the same callables with the same periods and write the same
 `ops.etl_run` / `ops.watermark` rows. Prefect is a scheduler and a UI, **not** ETL state — if it
 disappears, APScheduler resumes from the same watermarks.
 
-Every job is idempotent and watermark-driven (`etl/etl/runlog.py`): `job_run()` context manager
+Every job is idempotent and watermark-driven (`etl/etl/core/runlog.py`): `job_run()` context manager
 opens/closes the `ops.etl_run` row, `read_window()` rewinds by a late-arrival grace, and
 `set_watermark()` only ever moves forward (`GREATEST`).
 
@@ -119,14 +119,14 @@ the next distinct timestamp and takes every row at it, even if that exceeds `bat
 
 `make status` has a `flag = 'ค้าง'` column specifically to catch that failure mode.
 
-### Pipeline step contract (`etl/etl/pipeline.py`)
+### Pipeline step contract (`etl/etl/transform/pipeline.py`)
 
 A step takes a DataFrame and returns a DataFrame and **must not drop rows**. Rejection means
 writing a reason into the `_reject` column; `Pipeline.run` splits rejected rows out once at the
 end. A step that changes the row count raises. This keeps row counts verifiable and dead-letter
 reasons complete.
 
-### Migrations (`etl/sql/`, `etl/etl/migrate.py`)
+### Migrations (`etl/sql/`, `etl/etl/core/migrate.py`)
 
 All `*.sql` files run in filename order on every service start — there is no migration state
 table, so **every statement must be rerunnable** (`IF NOT EXISTS` / `ON CONFLICT`). New schema
@@ -156,7 +156,7 @@ minute. `mart.v_manual_master_override` lists what is currently pinned.
 
 ## Conventions
 
-- Configuration is env-only, centralized in `etl/etl/config.py` (`Settings`, plus `*_RANGES`
+- Configuration is env-only, centralized in `etl/etl/core/config.py` (`Settings`, plus `*_RANGES`
   validity bounds and `QUALITY_LIMITS`). Add a knob there with an env default; don't hardcode
   thresholds in job code. `.env.example` documents every variable.
 - A missing sensor value means **"unknown", not "failing"** — NULLs are excluded from compliance
@@ -172,6 +172,13 @@ minute. `mart.v_manual_master_override` lists what is currently pinned.
 - `legacy/` is the first-generation generator, kept for reference only. The former
   manufacturing-domain model (OEE, good/scrap units) was wrong for a water utility and is dropped
   by `etl/sql/000_drop_legacy_manufacturing.sql`.
+
+## Code layout
+
+`etl/etl/` is `core/` (config, db, runlog, migrate) · `transform/` (row-level quality rules, parity) ·
+`orchestration/` (scheduler, Prefect flows) · `jobs/` (one folder per layer, one file per job:
+`stage/`, `dw/dimensions/`, `dw/facts/`, `mart/core_marts/`, `mart/insights/`, `quality/`).
+`core/` must not import from `jobs/`. Full guide: `etl/README.md`.
 
 ## Docs map
 

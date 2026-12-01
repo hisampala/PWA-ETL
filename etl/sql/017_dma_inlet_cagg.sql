@@ -61,4 +61,4 @@ BEGIN
     END IF;
 END $$;
 
--- การเติมข้อมูลย้อนหลังครั้งแรกทำที่ etl/etl/migrate.py (_bootstrap_caggs)
+-- การเติมข้อมูลย้อนหลังครั้งแรกทำที่ etl/etl/core/migrate.py (_bootstrap_caggs)

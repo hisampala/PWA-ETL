@@ -78,7 +78,7 @@ continuous aggregate คือ materialized view ที่ TimescaleDB ปรั
 **`cagg_pump_1h_roll` ซ้อนอยู่บน `cagg_pump_5m` ไม่ได้อ่าน fact ดิบ**
 TimescaleDB รองรับ cagg ซ้อน cagg การ materialise ชั้นรายชั่วโมงจึงอ่านจากชั้น
 5 นาทีที่ย่อแล้ว ลำดับการ backfill จึงสำคัญ: ชั้น 5 นาทีต้องมีข้อมูลก่อน
-([`_bootstrap_caggs`](../../etl/etl/migrate.py) เรียงลำดับไว้ให้แล้ว)
+([`_bootstrap_caggs`](../../etl/etl/core/migrate.py) เรียงลำดับไว้ให้แล้ว)
 
 **ทำไมต้องมีทั้งชั้น 5 นาทีและชั้นรายชั่วโมง** หน้าต่างของผู้ใช้ไม่เท่ากัน
 
@@ -242,7 +242,7 @@ job อื่นค้างรอ lock ต่อกันเป็นลูก�
 
 เหตุผล: job โหลด fact ทุกตัวเลือกแถวด้วย `WHERE loaded_at > watermark`
 ไม่ใช่ `event_ts` (ตั้งใจ เพื่อให้ข้อความที่มาช้ายังถูกหยิบไป — ดูคอมเมนต์เหนือ
-`FACT_PUMP_SQL` ใน [`etl/etl/jobs/facts.py`](../../etl/etl/jobs/facts.py))
+`FACT_PUMP_SQL` ใน [`etl/etl/jobs/dw/facts/pump.py`](../../etl/etl/jobs/dw/facts/pump.py))
 chunk ที่บีบอัดแล้วไม่มีดัชนีเหลืออยู่ TimescaleDB ข้ามชุดข้อมูลได้เฉพาะจาก
 คอลัมน์ min/max ที่สร้างให้คอลัมน์ใน `orderby` เท่านั้น ถ้า `loaded_at` ไม่อยู่ใน
 `orderby` ก็ไม่มี metadata ให้ตัด ต้องคลายทุก segment ทุกครั้งที่ job รัน

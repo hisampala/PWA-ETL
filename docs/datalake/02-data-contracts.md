@@ -5,7 +5,7 @@
 
 ## ตารางสรุป topic
 
-| topic | ความถี่ | ตารางปลายทาง | batch | ชนิดใน `quality.py` |
+| topic | ความถี่ | ตารางปลายทาง | batch | ชนิดใน `transform/quality.py` |
 |---|---|---|---|---|
 | `scada/{area}/{dma}/{station}/{device}/telemetry` | 2 วินาที | `raw.pump_telemetry` | 400 / 1 วิ | `pump` |
 | `scada/{area}/{dma}/inlet/flow` | 2 วินาที | `raw.dma_flow` | 200 / 1 วิ | `dma_flow` |
@@ -62,7 +62,7 @@ ETL ออกแบบให้รับข้อมูลที่ไม่ส�
 | มาช้าเกิน 120 วินาที | ยังประมวลผลตามเวลาเกิดเหตุจริง | `LATE_ARRIVAL` |
 | `status` หรือ `alarm` ไม่รู้จัก | แทนด้วย `UNKNOWN` | `UNKNOWN_STATUS` / `UNKNOWN_ALARM` |
 
-ช่วงค่าที่ยอมรับอยู่ใน `etl/etl/config.py` → `PUMP_RANGES`, `DMA_RANGES`,
+ช่วงค่าที่ยอมรับอยู่ใน `etl/etl/core/config.py` → `PUMP_RANGES`, `DMA_RANGES`,
 `RESERVOIR_RANGES`, `QUALITY_RANGES`, `AMI_RANGES`
 
 ---

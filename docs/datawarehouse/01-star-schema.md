@@ -159,7 +159,7 @@ row_hash    TEXT          -- sha256 ของคุณสมบัติที�
 มี unique index `(device_code) WHERE is_current` — หนึ่งเครื่องมีเวอร์ชันปัจจุบันได้ตัวเดียว
 
 **คุณสมบัติที่ติดตาม** (เปลี่ยนแล้วสร้างเวอร์ชันใหม่) อยู่ใน
-`etl/etl/jobs/dimensions.py` → `TRACKED_ATTRS`
+`etl/etl/jobs/dw/dimensions/load.py` → `TRACKED_ATTRS`
 
 ```
 device_name, station_code, manufacturer, model, criticality,

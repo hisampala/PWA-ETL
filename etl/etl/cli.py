@@ -13,10 +13,10 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import db, migrate
-from .config import settings
+from .core import db, migrate
+from .core.config import settings
 from .jobs import JOBS
-from .logging_setup import get_logger
+from .core.logging_setup import get_logger
 
 log = get_logger("etl.cli")
 

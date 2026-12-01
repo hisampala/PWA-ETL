@@ -34,7 +34,7 @@ compliance ของคุณภาพน้ำ, ความต่อเนื�
 
 ## health_index ของเครื่องสูบ
 
-[`etl/etl/jobs/facts.py:105`](../../etl/etl/jobs/facts.py#L105) → `FACT_PUMP_SQL`
+[`etl/etl/jobs/dw/facts/pump.py`](../../etl/etl/jobs/dw/facts/pump.py) → `FACT_PUMP_SQL`
 
 เริ่มจาก 100 แล้วหักคะแนนตามสี่สัญญาณ
 
@@ -96,7 +96,7 @@ CASE WHEN s.status IN ('RUNNING', 'FAULT') THEN ... END
 
 ## health_action_threshold = 55
 
-[`etl/etl/config.py:171`](../../etl/etl/config.py#L171)
+[`etl/etl/core/config.py:171`](../../etl/etl/core/config.py#L171)
 
 ค่านี้ใช้ตอบคำถาม "อีกกี่วันเครื่องนี้จะถึงเกณฑ์ที่ต้องเข้าซ่อม"
 
@@ -116,7 +116,7 @@ days_to_threshold = (health_now − 55) / อัตราที่ health ลด
 
 ## คะแนนความเสี่ยงของเครื่องสูบ
 
-[`etl/etl/jobs/insights.py:418`](../../etl/etl/jobs/insights.py#L418)
+[`etl/etl/jobs/mart/insights/`](../../etl/etl/jobs/mart/insights/)
 
 ```python
 risk = 0.0
@@ -161,7 +161,7 @@ if comm_state == 'OFFLINE':
 
 ## คะแนนความเร่งด่วนของ DMA
 
-[`etl/etl/jobs/insights.py:170`](../../etl/etl/jobs/insights.py#L170)
+[`etl/etl/jobs/mart/insights/`](../../etl/etl/jobs/mart/insights/)
 
 ```python
 score = 0.0
@@ -203,7 +203,7 @@ DMA ที่รั่วมากแต่ทรงตัวเร่งด่�
 
 ## โทษของ flag คุณภาพข้อมูล
 
-[`etl/etl/quality.py:30`](../../etl/etl/quality.py#L30) → `FLAG_PENALTY`
+[`etl/etl/transform/quality.py:30`](../../etl/etl/transform/quality.py#L30) → `FLAG_PENALTY`
 
 ```python
 FLAG_PENALTY = {
@@ -248,7 +248,7 @@ dq_score = max(0.0, 1.0 - sum(FLAG_PENALTY.get(f, 0.05) for f in flags))
 
 ## เกณฑ์ DQ warn 2% / critical 10%
 
-[`etl/etl/config.py:174`](../../etl/etl/config.py#L174)
+[`etl/etl/core/config.py:174`](../../etl/etl/core/config.py#L174)
 
 ```python
 dq_warn_ratio: float = 0.02
@@ -268,7 +268,7 @@ dq_critical_ratio: float = 0.10
 
 ## เกณฑ์ anomaly 3 sigma บนหน้าต่าง 90 ค่าวัด
 
-[`etl/etl/jobs/facts.py`](../../etl/etl/jobs/facts.py) → `FACT_PUMP_SQL`
+[`etl/etl/jobs/dw/facts/pump.py`](../../etl/etl/jobs/dw/facts/pump.py) → `FACT_PUMP_SQL`
 
 **หลัก 3 sigma เป็นสถิติพื้นฐาน 🟢** ที่การแจกแจงปกติ ค่าที่ห่างจากค่าเฉลี่ยเกิน 3 sigma
 เกิดขึ้นราว 0.3% ของเวลา
@@ -289,7 +289,7 @@ dq_critical_ratio: float = 0.10
 
 ## ช่วงค่าที่เป็นไปได้ของค่าวัด 🟡
 
-[`etl/etl/config.py`](../../etl/etl/config.py) → `PUMP_RANGES`, `DMA_RANGES`, `RESERVOIR_RANGES`,
+[`etl/etl/core/config.py`](../../etl/etl/core/config.py) → `PUMP_RANGES`, `DMA_RANGES`, `RESERVOIR_RANGES`,
 `QUALITY_RANGES`, `AMI_RANGES`
 
 ค่าเหล่านี้เป็น 🟡 ไม่ใช่ 🔴 เพราะมีพื้นฐานทางฟิสิกส์ เช่น pH อยู่ระหว่าง 0 ถึง 14
@@ -305,7 +305,7 @@ dq_critical_ratio: float = 0.10
 
 ## สัดส่วนใช้น้ำไม่ได้รับอนุญาต 0.5% 🟡
 
-[`etl/etl/jobs/marts.py`](../../etl/etl/jobs/marts.py) → `NRW_DAILY_SQL`
+[`etl/etl/jobs/mart/core_marts/nrw_daily.py`](../../etl/etl/jobs/mart/core_marts/nrw_daily.py) → `NRW_DAILY_SQL`
 
 เป็น 🟡 ไม่ใช่ 🔴 เพราะอยู่ในย่านที่ใช้กันเป็นค่าเริ่มต้นตามแนวทางของ IWA
 เมื่อไม่มีข้อมูลการสำรวจของตัวเอง รายละเอียดอยู่ใน
@@ -317,20 +317,20 @@ dq_critical_ratio: float = 0.10
 
 | ค่า | อยู่ที่ | ใช้ทำอะไร |
 |---|---|---|
-| น้ำหนัก health 35/35/20/10 | `facts.py:105` | สรุปสภาพเครื่องเป็นตัวเลขเดียว |
-| `health_action_threshold` 55 | `config.py:171` | คิด `days_to_threshold` |
-| สูตรคะแนนความเสี่ยง | `insights.py:418` | เรียงคิวงานซ่อม |
-| ขอบระดับความเสี่ยง 70/50/30 | `insights.py:434` | จัดกลุ่ม CRITICAL/HIGH/MEDIUM/LOW |
-| พื้นความเสี่ยง 45 เมื่อ OFFLINE | `insights.py:430` | ไม่ให้เครื่องที่เงียบหลุดจากคิว |
-| สูตรคะแนนความเร่งด่วนของ DMA | `insights.py:170` | เรียงคิวงานสำรวจหาท่อรั่ว |
-| ขอบระดับความเร่งด่วน 70/50/30 | `insights.py:188` | จัดกลุ่ม DMA |
-| `FLAG_PENALTY` | `quality.py:30` | คิด `dq_score` ต่อแถว |
-| DQ warn 2% / critical 10% | `config.py:174` | ตัดสินผลการตรวจ 12 ข้อ |
-| 3 sigma บน 90 ค่าวัด | `facts.py` | จับค่ากระโดดฉับพลัน |
-| ขอบ sigma ขั้นต่ำ 0.3 / 0.05 | `facts.py` | กันเครื่องที่เดินนิ่งติด flag ตลอด |
-| น้ำหนักชั้น A/B/C | `insights.py:340` | ดู [05-reliability.md](05-reliability.md) |
-| เพดานประสิทธิภาพ 95% | `facts.py` | ดู [04-energy.md](04-energy.md) |
-| `day_scale` ขั้นต่ำ 900 วินาที | `marts.py` | ดู [01-water-loss.md](01-water-loss.md) |
+| น้ำหนัก health 35/35/20/10 | `jobs/dw/facts/` | สรุปสภาพเครื่องเป็นตัวเลขเดียว |
+| `health_action_threshold` 55 | `core/config.py:171` | คิด `days_to_threshold` |
+| สูตรคะแนนความเสี่ยง | `jobs/mart/insights/` | เรียงคิวงานซ่อม |
+| ขอบระดับความเสี่ยง 70/50/30 | `jobs/mart/insights/` | จัดกลุ่ม CRITICAL/HIGH/MEDIUM/LOW |
+| พื้นความเสี่ยง 45 เมื่อ OFFLINE | `jobs/mart/insights/` | ไม่ให้เครื่องที่เงียบหลุดจากคิว |
+| สูตรคะแนนความเร่งด่วนของ DMA | `jobs/mart/insights/` | เรียงคิวงานสำรวจหาท่อรั่ว |
+| ขอบระดับความเร่งด่วน 70/50/30 | `jobs/mart/insights/` | จัดกลุ่ม DMA |
+| `FLAG_PENALTY` | `transform/quality.py:30` | คิด `dq_score` ต่อแถว |
+| DQ warn 2% / critical 10% | `core/config.py:174` | ตัดสินผลการตรวจ 12 ข้อ |
+| 3 sigma บน 90 ค่าวัด | `jobs/dw/facts/` | จับค่ากระโดดฉับพลัน |
+| ขอบ sigma ขั้นต่ำ 0.3 / 0.05 | `jobs/dw/facts/` | กันเครื่องที่เดินนิ่งติด flag ตลอด |
+| น้ำหนักชั้น A/B/C | `jobs/mart/insights/` | ดู [05-reliability.md](05-reliability.md) |
+| เพดานประสิทธิภาพ 95% | `jobs/dw/facts/` | ดู [04-energy.md](04-energy.md) |
+| `day_scale` ขั้นต่ำ 900 วินาที | `jobs/mart/core_marts/` | ดู [01-water-loss.md](01-water-loss.md) |
 
 ## ถ้าจะเปลี่ยนค่าในไฟล์นี้
 

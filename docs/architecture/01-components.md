@@ -196,11 +196,11 @@ JSON ที่เสียถูกกันที่ฝั่ง SQL ด้ว�
 
 | ไฟล์ | หน้าที่ |
 |---|---|
-| [`pipeline.py`](../../etl/etl/pipeline.py) | โครง step: รับ DataFrame คืน DataFrame ห้ามลบแถว |
-| [`transforms.py`](../../etl/etl/transforms.py) | 7 step ที่ทำงานจริง สร้างจาก `KIND_SPECS` |
-| [`bulkload.py`](../../etl/etl/bulkload.py) | ส่งทั้ง batch ด้วยคำสั่งเดียวผ่าน `unnest` |
-| [`quality.py`](../../etl/etl/quality.py) | ฉบับอ้างอิงของกฎทุกข้อ ยังอยู่ ไม่ได้ถูกแทน |
-| [`parity.py`](../../etl/etl/parity.py) | เทียบสองทางว่าให้ผลตรงกัน (`make parity`) |
+| [`transform/pipeline.py`](../../etl/etl/transform/pipeline.py) | โครง step: รับ DataFrame คืน DataFrame ห้ามลบแถว |
+| [`transform/transforms.py`](../../etl/etl/transform/transforms.py) | 7 step ที่ทำงานจริง สร้างจาก `KIND_SPECS` |
+| [`core/bulkload.py`](../../etl/etl/core/bulkload.py) | ส่งทั้ง batch ด้วยคำสั่งเดียวผ่าน `unnest` |
+| [`transform/quality.py`](../../etl/etl/transform/quality.py) | ฉบับอ้างอิงของกฎทุกข้อ ยังอยู่ ไม่ได้ถูกแทน |
+| [`transform/parity.py`](../../etl/etl/transform/parity.py) | เทียบสองทางว่าให้ผลตรงกัน (`make parity`) |
 
 การปฏิเสธแถวทำด้วยการเขียนเหตุผลลงคอลัมน์ `_reject` ไม่ใช่ลบแถวออกจาก DataFrame
 `Pipeline.run` ตรวจว่าจำนวนแถวเข้าและออกของทุก step เท่ากัน ถ้าไม่เท่าจะ raise
@@ -210,8 +210,8 @@ JSON ที่เสียถูกกันที่ฝั่ง SQL ด้ว�
 
 | ค่า | ตัวจัดตารางงาน | ได้อะไร | เสียอะไร |
 |---|---|---|---|
-| `apscheduler` (ค่าเริ่มต้น) | [`main.py`](../../etl/etl/main.py) | เบา ไม่มี service เพิ่ม | ไม่มีประวัติการรัน ไม่มีหน้าจอ |
-| `prefect` | [`flows.py`](../../etl/etl/flows.py) | ประวัติ retry หน้าจอ DAG | ต้องมี service เพิ่ม + แรม |
+| `apscheduler` (ค่าเริ่มต้น) | [`orchestration/scheduler.py`](../../etl/etl/orchestration/scheduler.py) | เบา ไม่มี service เพิ่ม | ไม่มีประวัติการรัน ไม่มีหน้าจอ |
+| `prefect` | [`orchestration/flows.py`](../../etl/etl/orchestration/flows.py) | ประวัติ retry หน้าจอ DAG | ต้องมี service เพิ่ม + แรม |
 
 ทั้งสองทางเรียก job ชุดเดียวกันจาก `JOBS` ด้วยคาบเดียวกัน และบันทึกลง
 `ops.etl_run` กับ `ops.watermark` เหมือนกัน **Prefect ไม่ใช่ที่เก็บสถานะของ ETL**

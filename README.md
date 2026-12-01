@@ -273,27 +273,20 @@ ILI หารด้วยระดับที่ "หลีกเลี่ย�
 
 ```
 etl/
-├── sql/                     migration 000–020 รันทุกครั้งที่ start (idempotent)
+├── README.md                คู่มือโค้ด ETL (โครงโฟลเดอร์, จะแก้อะไรไปไฟล์ไหน, วิธีเพิ่ม job)
+├── sql/                     migration 000–021 รันทุกครั้งที่ start (idempotent)
 └── etl/
-    ├── config.py            ค่าตั้งทั้งหมด + ช่วงค่าที่ยอมรับของทุกค่าวัด + เกณฑ์คุณภาพน้ำ
-    ├── db.py                connection pool
-    ├── migrate.py           รัน SQL ทีละคำสั่งบน autocommit + backfill continuous aggregate
-    ├── runlog.py            watermark + log การรัน + dead letter + ขอบบนของ batch
-    ├── quality.py           กฎตรวจคุณภาพระดับแถว 5 ชนิด (ฉบับอ้างอิง)
-    ├── pipeline.py          โครง pipeline แบบ DataFrame สำหรับชั้น raw -> stg
-    ├── transforms.py        step ที่ทำงานจริง ทำทั้ง batch ด้วย pandas
-    ├── bulkload.py          ส่ง DataFrame ลงตารางด้วยคำสั่งเดียว (unnest)
-    ├── parity.py            เทียบ pipeline กับ quality.clean ว่าให้ผลตรงกัน
-    ├── main.py              จุดเริ่ม เลือกตัวจัดตารางงานตาม ORCHESTRATOR
-    ├── flows.py             Prefect flow + deployment (ORCHESTRATOR=prefect)
-    ├── cli.py               สั่งรัน job เดี่ยวสำหรับ dev และ backfill
-    └── jobs/
-        ├── stage.py           raw  -> stg (8 สาย)
-        ├── dimensions.py      asset master -> dimension (SCD2 สำหรับเครื่องสูบ)
-        ├── facts.py           stg  -> fact + water balance รายชั่วโมง
-        ├── marts.py           dw   -> mart ส่วนที่เป็นการ group ข้อมูล
-        ├── insights.py        dw   -> mart ส่วนที่ต้องใช้แบบจำลอง (regression, จัดอันดับ)
-        └── quality_checks.py  ตรวจคุณภาพระดับตาราง 12 check
+    ├── main.py / cli.py     จุดเริ่ม service / สั่งรัน job เดี่ยว
+    ├── core/                config, db, runlog (watermark), migrate, bulkload
+    ├── transform/           กฎคุณภาพ (quality = ฉบับอ้างอิง, transforms = ฉบับที่รันจริง), parity
+    ├── orchestration/       scheduler.py (APScheduler), flows.py (Prefect)
+    └── jobs/                หนึ่งโฟลเดอร์ต่อชั้น หนึ่งไฟล์ต่อหนึ่งงาน
+        ├── stage/           raw -> stg
+        ├── dw/dimensions/   asset master + ฟอร์มข้อมูลหลัก -> dim_*
+        ├── dw/facts/        stg -> fact (หนึ่งไฟล์ต่อหนึ่ง fact)
+        ├── mart/core_marts/ dw -> mart ที่ทำด้วย SQL (หนึ่งไฟล์ต่อหนึ่ง mart)
+        ├── mart/insights/   dw -> mart ที่ต้องใช้แบบจำลอง (Python)
+        └── quality/         ตรวจคุณภาพระดับตาราง
 ```
 
 ### ตัวจัดตารางงาน เลือกได้สองทาง
@@ -358,7 +351,7 @@ make reset-watermarks                     # ประมวลผล raw ที�
 
 ## คุณภาพข้อมูล
 
-### ระดับแถว (`etl/etl/quality.py`)
+### ระดับแถว (`etl/etl/transform/quality.py`)
 
 | flag | เกิดเมื่อ | ทำอะไรกับแถว |
 |---|---|---|
@@ -376,7 +369,7 @@ make reset-watermarks                     # ประมวลผล raw ที�
 ค่าวัดที่เซ็นเซอร์ไม่ส่งมาให้ถือว่า **"ไม่รู้" ไม่ใช่ "ไม่ผ่าน"** การนับ compliance
 จึงไม่เอาค่า NULL มาถ่วง เพราะสองอย่างนี้คนละเรื่องกัน
 
-### ระดับตาราง (`etl/etl/jobs/quality_checks.py`)
+### ระดับตาราง (`etl/etl/jobs/quality/`)
 
 12 check ครอบ 5 มิติ — completeness, validity, uniqueness, timeliness, consistency
 check ที่สำคัญที่สุดของ domain นี้คือ:

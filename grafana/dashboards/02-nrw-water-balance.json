@@ -1,7 +1,7 @@
 {
   "uid": "water-nrw",
   "title": "02 · น้ำสูญเสียและ water balance (NRW)",
-  "description": "mart.nrw_daily คำนวณตามโครงสร้าง water balance ของ IWA รวมถึง UARL, ILI และ Minimum Night Flow ส่วนการจัดอันดับ DMA ที่ควรสำรวจคำนวณด้วย Python (etl/etl/jobs/insights.py)",
+  "description": "mart.nrw_daily คำนวณตามโครงสร้าง water balance ของ IWA รวมถึง UARL, ILI และ Minimum Night Flow ส่วนการจัดอันดับ DMA ที่ควรสำรวจคำนวณด้วย Python (etl/etl/jobs/mart/insights/)",
   "tags": [
     "water",
     "etl",

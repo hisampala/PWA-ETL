@@ -39,7 +39,7 @@ subscribe หัวข้อ event แล้วส่งต่อ
 
 ### ยังไม่มี test อัตโนมัติ
 
-กฎคุณภาพข้อมูลใน `quality.py` และสูตรใน `insights.py` เป็นโค้ดที่เขียน unit test ได้ง่าย
+กฎคุณภาพข้อมูลใน `transform/quality.py` และสูตรใน `jobs/mart/insights/` เป็นโค้ดที่เขียน unit test ได้ง่าย
 และเป็นจุดที่พลาดแล้วเงียบ ตอนนี้ยังตรวจด้วยมือทั้งหมด
 
 เริ่มจากที่คุ้มที่สุด
@@ -116,7 +116,7 @@ cursor ค้าง 12.6 ชั่วโมงขณะที่ job ราย�
 | แก้โค้ด job | ไม่ต้อง (ห่อด้วย `@task`) | ต้องเขียน DAG ใหม่ | ต้องเขียน asset ใหม่ |
 | เหมาะกับ 2 vCPU | ใช่ | ไม่ | กลาง ๆ |
 
-ผลลัพธ์อยู่ที่ [`flows.py`](../../etl/etl/flows.py) และเปิดด้วย `make prefect`
+ผลลัพธ์อยู่ที่ [`orchestration/flows.py`](../../etl/etl/orchestration/flows.py) และเปิดด้วย `make prefect`
 ยังเหลือ: ย้าย dependency ที่ตอนนี้อาศัยการตั้งเวลาเหลื่อมกัน ไปเป็น dependency
 จริงใน flow (เช่น `load_hourly_facts` ต้องตามหลัง `load_fact_pump_telemetry`)
 ตอนนี้ flow รวมชั้นมีลำดับถูกแล้ว แต่ deployment รายตัวยังใช้คาบเหลื่อมกันอยู่
@@ -132,11 +132,11 @@ cursor ค้าง 12.6 ชั่วโมงขณะที่ job ราย�
 
 ### dbt สำหรับจัดการ model SQL
 
-SQL ของ mart เริ่มยาว (`marts.py` กับ `insights.py` รวมกันหลายร้อยบรรทัด)
+SQL ของ mart เริ่มยาว (`jobs/mart/core_marts/` กับ `jobs/mart/insights/` รวมกันหลายร้อยบรรทัด)
 dbt ให้ทั้ง lineage, test และเอกสารอัตโนมัติ
 
 แต่ dbt จะทำให้มีสองโลก: โลกของ dbt และโลกของ Python
-ซึ่งงานที่ต้องใช้ regression (`insights.py`) ไปอยู่ใน dbt ไม่ได้
+ซึ่งงานที่ต้องใช้ regression (`jobs/mart/insights/`) ไปอยู่ใน dbt ไม่ได้
 ถ้าทำครึ่ง ๆ จะแย่กว่าไม่ทำ ต้องตัดสินใจว่าจะย้ายทั้งหมดหรือไม่ย้ายเลย
 
 ---

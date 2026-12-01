@@ -26,7 +26,7 @@ Node-RED **รับจาก MQTT แล้วเขียนลง schema `raw
 ซึ่ง diff อ่านไม่รู้เรื่อง การ review จริงทำไม่ได้ กฎธุรกิจที่อยู่ใน Python
 อ่าน diff ได้ตามปกติ
 
-**เขียน test ได้** ฟังก์ชันใน `quality.py` เรียกตรงด้วย pytest ได้
+**เขียน test ได้** ฟังก์ชันใน `transform/quality.py` เรียกตรงด้วย pytest ได้
 โหนด function ใน Node-RED ต้องยกทั้ง runtime ขึ้นมาถึงจะทดสอบได้
 
 **สืบย้อนได้** ทุกแถวใน `stg` มี `raw_id` ชี้กลับไปหา payload ต้นทาง

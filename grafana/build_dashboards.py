@@ -588,7 +588,7 @@ SELECT meter_code                                      AS "มาตร",
         "02 · น้ำสูญเสียและ water balance (NRW)",
         "mart.nrw_daily คำนวณตามโครงสร้าง water balance ของ IWA รวมถึง UARL, ILI "
         "และ Minimum Night Flow ส่วนการจัดอันดับ DMA ที่ควรสำรวจคำนวณด้วย Python "
-        "(etl/etl/jobs/insights.py)",
+        "(etl/etl/jobs/mart/insights/)",
         panels, refresh="1m", time_from="now-14d",
         tags=["water", "etl", "nrw"],
         templating=[AREA_VAR, DMA_VAR],
@@ -906,7 +906,7 @@ SELECT risk_band AS metric, count(*) AS value
         "water-asset-energy",
         "04 · เครื่องสูบและพลังงาน",
         "สุขภาพเครื่องสูบ การบำรุงรักษาเชิงพยากรณ์ และพลังงานที่ใช้สูบจ่ายน้ำ "
-        "ความชันของแนวโน้มคำนวณด้วย least squares ใน Python (etl/etl/jobs/insights.py)",
+        "ความชันของแนวโน้มคำนวณด้วย least squares ใน Python (etl/etl/jobs/mart/insights/)",
         panels, refresh="1m", time_from="now-14d",
         tags=["water", "etl", "maintenance", "energy"],
         templating=[AREA_VAR, DEVICE_VAR],

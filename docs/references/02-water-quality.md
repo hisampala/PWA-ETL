@@ -33,7 +33,7 @@ SELECT param_code, param_name, unit, min_value, max_value, ideal_min, ideal_max,
 | `ph` | – | 6.50 | 8.50 | 7.00–8.00 | `PH_OUT_OF_RANGE` | 🟢 |
 | `conductivity` | µS/cm | — | 1,200 | ≤ 600 | `HIGH_CONDUCTIVITY` | 🔴 |
 
-ค่าชุดเดียวกันถูกประกาศซ้ำใน [`etl/etl/config.py`](../../etl/etl/config.py) → `QUALITY_LIMITS`
+ค่าชุดเดียวกันถูกประกาศซ้ำใน [`etl/etl/core/config.py`](../../etl/etl/core/config.py) → `QUALITY_LIMITS`
 เพื่อให้ชั้น staging ตรวจได้ก่อนเข้าฐานข้อมูล **ถ้าแก้ต้องแก้ทั้งสองที่**
 ชั้น fact (`FACT_QUALITY_SQL`) อ่านจาก `dw.ref_quality_limit` เป็นหลัก
 

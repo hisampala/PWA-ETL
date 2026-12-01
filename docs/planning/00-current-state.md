@@ -145,8 +145,8 @@ AMI (อ่านรายชั่วโมง) = จำนวนราย ÷ 3
 | ไฟล์ | แก้อะไร |
 |---|---|
 | `etl/sql/012_helpers.sql` | `date_sk_at` cast `::date` ก่อน `to_char` และเติม `PARALLEL SAFE` ให้ทั้ง 8 ฟังก์ชัน |
-| `etl/etl/jobs/quality_checks.py` | ใช้นิพจน์ตรงใน 3 CTE, หน้าต่างเหลือวันนี้วันเดียว, เว้นระยะสร้าง `dq_daily` ด้วย `built_at` |
-| `etl/etl/config.py`, `compose.yaml`, `.env.example` | `SCHED_DQ_DAILY_SECONDS=900` |
+| `etl/etl/jobs/quality/` | ใช้นิพจน์ตรงใน 3 CTE, หน้าต่างเหลือวันนี้วันเดียว, เว้นระยะสร้าง `dq_daily` ด้วย `built_at` |
+| `etl/etl/core/config.py`, `compose.yaml`, `.env.example` | `SCHED_DQ_DAILY_SECONDS=900` |
 
 ### job สร้าง fact: stddev บน moving frame
 
@@ -424,7 +424,7 @@ watermark เดิมทุกรอบ cursor จึงไม่เดิน�
 ใน `loaded_at` ค่าเดียว ปกติ stage เขียน ~1,400 แถวต่อ 10 วินาที ซึ่งทำให้ 5,000 แถว
 กินเวลา ~35 วินาที มากกว่าช่วงเผื่อ 5 วินาทีอยู่ 7 เท่า จึงไม่เคยเห็นปัญหานี้
 
-**ทางแก้** ([`runlog.py`](../../etl/etl/runlog.py) → `batch_bound`): กั้น batch ด้วย
+**ทางแก้** ([`core/runlog.py`](../../etl/etl/core/runlog.py) → `batch_bound`): กั้น batch ด้วย
 **ขอบบนที่เป็นเวลา** ไม่ใช่ `LIMIT` จำนวนแถว
 
 1. หาขอบบน `hi` จาก `loaded_at` ของแถวที่ 5,000
@@ -434,8 +434,8 @@ watermark เดิมทุกรอบ cursor จึงไม่เดิน�
 3. SQL เปลี่ยนจาก `LIMIT %(batch)s` เป็น `loaded_at <= %(hi)s` ซึ่งทำให้ batch
    ไม่ตัดกลางกลุ่มแถวที่มี `loaded_at` เท่ากัน — ต้นเหตุที่ทำให้ cursor ค้างได้ตั้งแต่แรก
 
-แก้ทั้ง 9 job ที่เดิน cursor ด้วยเวลา: 5 job ใน [`facts.py`](../../etl/etl/jobs/facts.py)
-และ 4 job ใน [`stage.py`](../../etl/etl/jobs/stage.py) (`load_alarm_episodes` กับ
+แก้ทั้ง 9 job ที่เดิน cursor ด้วยเวลา: 5 job ใน [`jobs/dw/facts/`](../../etl/etl/jobs/dw/facts/)
+และ 4 job ใน [`jobs/stage/`](../../etl/etl/jobs/stage/) (`load_alarm_episodes` กับ
 `load_work_orders` ไม่มี `LIMIT` อยู่แล้ว จึงไม่มีอาการนี้)
 
 ยืนยันว่าแก้ได้: `watermark_to` เดินหน้า `13:26:24 → 13:27:37 → 13:29:47`
@@ -497,10 +497,10 @@ backlog ที่ค้างไว้ 6,714,424 แถว (13 ชั่วโ�
 
 | ไฟล์ใหม่ | หน้าที่ |
 |---|---|
-| [`pipeline.py`](../../etl/etl/pipeline.py) | โครง step รับ DataFrame คืน DataFrame ห้ามลบแถว |
-| [`transforms.py`](../../etl/etl/transforms.py) | 7 step ที่ทำงานจริง อ่านกฎจาก `KIND_SPECS` |
-| [`bulkload.py`](../../etl/etl/bulkload.py) | ส่งคอลัมน์ละหนึ่ง array แล้ว `unnest` ในฐานข้อมูล |
-| [`parity.py`](../../etl/etl/parity.py) | เทียบกับ `quality.clean` ว่าให้ผลตรงกัน |
+| [`transform/pipeline.py`](../../etl/etl/transform/pipeline.py) | โครง step รับ DataFrame คืน DataFrame ห้ามลบแถว |
+| [`transform/transforms.py`](../../etl/etl/transform/transforms.py) | 7 step ที่ทำงานจริง อ่านกฎจาก `KIND_SPECS` |
+| [`core/bulkload.py`](../../etl/etl/core/bulkload.py) | ส่งคอลัมน์ละหนึ่ง array แล้ว `unnest` ในฐานข้อมูล |
+| [`transform/parity.py`](../../etl/etl/transform/parity.py) | เทียบกับ `quality.clean` ว่าให้ผลตรงกัน |
 
 เลือก `unnest` ไม่ใช่ `COPY` เพราะ `COPY` ใช้ `ON CONFLICT` ไม่ได้ และ job อ่านซ้ำ
 ช่วงเผื่อข้อมูลมาช้าทุกรอบ จึงต้องพึ่งการตัดข้อมูลซ้ำที่ระดับคำสั่ง
@@ -526,7 +526,7 @@ backlog ที่ค้างไว้ 6,714,424 แถว (13 ชั่วโ�
 เหตุการณ์ cursor ค้าง 12.6 ชั่วโมงเป็นเหตุผลโดยตรง: ไม่มีที่ไหนแสดงว่า
 "job รันสำเร็จแต่ pipeline ไม่เดินหน้า" APScheduler ตั้งเวลาได้แต่ไม่เก็บประวัติ
 
-`ORCHESTRATOR=prefect` สลับไปใช้ [`flows.py`](../../etl/etl/flows.py)
+`ORCHESTRATOR=prefect` สลับไปใช้ [`orchestration/flows.py`](../../etl/etl/orchestration/flows.py)
 ค่าเริ่มต้นยังเป็น `apscheduler` สลับกลับได้ด้วย `make prefect-down`
 
 - หนึ่ง job = หนึ่ง flow = หนึ่ง deployment ที่มีคาบของตัวเอง **คาบทุกค่าเท่าเดิม**
@@ -541,7 +541,7 @@ backlog ที่ค้างไว้ 6,714,424 แถว (13 ชั่วโ�
 
 **1. `_bootstrap_caggs` สแกน continuous aggregate ทั้งตัว ทุกครั้งที่ migrate**
 
-[`migrate.py`](../../etl/etl/migrate.py) เช็คว่า cagg ว่างหรือยังด้วย
+[`core/migrate.py`](../../etl/etl/core/migrate.py) เช็คว่า cagg ว่างหรือยังด้วย
 `SELECT count(*) FROM <view>` แต่ cagg เป็น real-time view คือรวมส่วนที่
 materialize แล้วกับส่วนที่คำนวณสดจาก fact ที่อยู่ข้างใต้ `count(*)` จึงสแกนทั้ง fact
 
@@ -614,17 +614,17 @@ guest จึงได้ I/O error แล้ว remount filesystem เป็น 
 | อาการ | สาเหตุจริง | ก่อน | หลัง | แก้ที่ |
 |---|---|---|---|---|
 | Node-RED กินซีพียูสูง ของค้างที่ `raw` | `INSERT` ทีละแถว | 250 คำสั่ง/s | <10 คำสั่ง/s | `node-red-data/flows.json` |
-| `load_dimensions` ค้างเกินสองนาที | `execute` ทีละแถว 4,706 รอบ | >120 s | 5.4 s | `jobs/dimensions.py` |
-| job เดิมยังช้า | upsert 4,706 แถวซ้ำทุก 30 วิ ทั้งที่ feed ไม่เปลี่ยน | 51 s | 1.2 s | `jobs/dimensions.py` |
-| `PoolTimeout` job ล้มเป็นระยะ | 22 job แย่ง pool ที่มี 8 connection | pool 8 | pool 32 | `config.py` |
-| `LockNotAvailable` ที่ cagg | job เรียก refresh เองชนกับ policy ของ TimescaleDB | ล้มเป็นระยะ | ถอด job ออก | `jobs/facts.py` |
-| ตรวจคุณภาพข้อมูลกิน 42 วินาที | หน้าต่าง 15 นาที = สแกนแสนกว่าแถวต่อ check | 15 นาที | 5 นาที | `jobs/quality_checks.py` |
+| `load_dimensions` ค้างเกินสองนาที | `execute` ทีละแถว 4,706 รอบ | >120 s | 5.4 s | `jobs/dw/dimensions/load.py` |
+| job เดิมยังช้า | upsert 4,706 แถวซ้ำทุก 30 วิ ทั้งที่ feed ไม่เปลี่ยน | 51 s | 1.2 s | `jobs/dw/dimensions/` |
+| `PoolTimeout` job ล้มเป็นระยะ | 22 job แย่ง pool ที่มี 8 connection | pool 8 | pool 32 | `core/config.py` |
+| `LockNotAvailable` ที่ cagg | job เรียก refresh เองชนกับ policy ของ TimescaleDB | ล้มเป็นระยะ | ถอด job ออก | `jobs/dw/facts/` |
+| ตรวจคุณภาพข้อมูลกิน 42 วินาที | หน้าต่าง 15 นาที = สแกนแสนกว่าแถวต่อ check | 15 นาที | 5 นาที | `jobs/quality/` |
 | `raw.asset_master` โต ~78 MB/ชม. | ส่ง payload 1,084 KB ซ้ำทุก 60 วินาที | ทุก 60 วิ | เฉพาะเมื่อ hash เปลี่ยน | `simulator/index.js` |
-| `build_core_marts` ล้มทุกรอบทั้งวัน | 3 mart รวมตาม `device_sk` แต่ `ON CONFLICT` ใช้ `device_code` ซึ่ง SCD2 มีได้สองแถว | `CardinalityViolation` | SUCCESS | `jobs/marts.py` |
+| `build_core_marts` ล้มทุกรอบทั้งวัน | 3 mart รวมตาม `device_sk` แต่ `ON CONFLICT` ใช้ `device_code` ซึ่ง SCD2 มีได้สองแถว | `CardinalityViolation` | SUCCESS | `jobs/mart/core_marts/build.py` |
 | `dim_device` โต 300 แถว/วัน | simulator สร้าง `install_date` จาก `new Date()` จึงเลื่อนทุกวัน | 612 แถว/300 รหัส | คงที่ | `simulator/lib/assets.js` |
-| episode ของ DMA และจุดเก็บตัวอย่างค้างเปิดถาวร | กลไกปิดอัตโนมัติเขียนครอบแค่ `asset_kind = 'PUMP'` | ค้าง 1,286 นาที | ≤ 18 นาที | `jobs/facts.py` |
-| episode ของอุปกรณ์ที่เงียบหายค้างถาวร | กลไกปิดทุกชั้นต้องเห็นข้อมูลใหม่ก่อน | ค้าง 836 นาที | ปิดที่ 12 ชั่วโมง | `jobs/facts.py` |
-| `open_wo_count` และ `alarms_7d` รีเซ็ตเป็น 0 ทุกวัน | เทียบ `device_sk` ของเวอร์ชันปัจจุบัน ใบงานเก่าผูกกับ `device_sk` เดิม | นับขาด | เทียบ `asset_code` | `jobs/insights.py` |
+| episode ของ DMA และจุดเก็บตัวอย่างค้างเปิดถาวร | กลไกปิดอัตโนมัติเขียนครอบแค่ `asset_kind = 'PUMP'` | ค้าง 1,286 นาที | ≤ 18 นาที | `jobs/dw/facts/` |
+| episode ของอุปกรณ์ที่เงียบหายค้างถาวร | กลไกปิดทุกชั้นต้องเห็นข้อมูลใหม่ก่อน | ค้าง 836 นาที | ปิดที่ 12 ชั่วโมง | `jobs/dw/facts/` |
+| `open_wo_count` และ `alarms_7d` รีเซ็ตเป็น 0 ทุกวัน | เทียบ `device_sk` ของเวอร์ชันปัจจุบัน ใบงานเก่าผูกกับ `device_sk` เดิม | นับขาด | เทียบ `asset_code` | `jobs/mart/insights/` |
 
 ## 22 job ที่รันอยู่
 
@@ -664,7 +664,7 @@ dw → mart   build_core_marts · build_leakage_candidates
 ## ค่าที่ยังแก้ไม่ได้โดยไม่ restart
 
 อ่านจาก environment variable ตอน container start แล้วแช่อยู่ใน frozen dataclass
-ที่ `etl/etl/config.py` → คลาส `Settings`
+ที่ `etl/etl/core/config.py` → คลาส `Settings`
 
 | ค่า | ตัวแปร | ค่าเริ่มต้น |
 |---|---|---|
@@ -682,8 +682,8 @@ dw → mart   build_core_marts · build_leakage_candidates
 
 | ค่า | อยู่ที่ | ค่า |
 |---|---|---|
-| อัตราน้ำที่กู้คืนได้จากการซ่อม | `etl/etl/jobs/insights.py` → `LEAK_RECOVERY_RATE` | 0.70 |
-| สัดส่วนการใช้น้ำที่ไม่ได้รับอนุญาต | `etl/etl/jobs/marts.py` → พารามิเตอร์ `unauthorized_pct` ของ `build_core_marts` | 0.5 |
+| อัตราน้ำที่กู้คืนได้จากการซ่อม | `etl/etl/jobs/mart/insights/leakage.py` → `LEAK_RECOVERY_RATE` | 0.70 |
+| สัดส่วนการใช้น้ำที่ไม่ได้รับอนุญาต | `etl/etl/jobs/mart/core_marts/build.py` → พารามิเตอร์ `unauthorized_pct` ของ `build_core_marts` | 0.5 |
 
 ทั้งหมดนี้เป็นเนื้องานของ [`02-settings-in-db.md`](02-settings-in-db.md)
 

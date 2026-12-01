@@ -17,7 +17,7 @@
 
 ## MTBF 🟢 (นิยาม) / 🟡 (วิธีคำนวณในระบบนี้)
 
-[`etl/etl/jobs/marts.py:613`](../../etl/etl/jobs/marts.py#L613) → `RELIABILITY_SQL`
+[`etl/etl/jobs/mart/core_marts/reliability.py`](../../etl/etl/jobs/mart/core_marts/reliability.py) → `RELIABILITY_SQL`
 
 **นิยามมาตรฐาน**
 
@@ -40,7 +40,7 @@ uptime_minutes = sum(c.running_seconds) / 60.0
 [`../datawarehouse/04-timescale-retention.md`](../datawarehouse/04-timescale-retention.md))
 
 `dt_seconds` คือช่วงเวลาที่แถวนั้น**แทนจริง** นับจากค่าวัดก่อนหน้า
-คำนวณไว้แล้วตอนสร้าง fact ([`facts.py`](../../etl/etl/jobs/facts.py)) และถูกจำกัดช่วงไว้ที่ 0.5–120 วินาที
+คำนวณไว้แล้วตอนสร้าง fact ([`jobs/dw/facts/`](../../etl/etl/jobs/dw/facts/)) และถูกจำกัดช่วงไว้ที่ 0.5–120 วินาที
 เพื่อไม่ให้ช่วงข้อมูลหายยาว ๆ กลายเป็น uptime ก้อนใหญ่
 
 ผลลัพธ์เท่ากับการอ่าน fact ดิบทุกค่า ตรวจแล้วบนข้อมูลจริง 600 คู่
@@ -97,7 +97,7 @@ availability_pct = 100 × uptime / (uptime + downtime)
 
 ## ความต่อเนื่องของการจ่ายน้ำ 🟡
 
-[`etl/etl/jobs/marts.py`](../../etl/etl/jobs/marts.py) → `SERVICE_LEVEL_SQL`
+[`etl/etl/jobs/mart/core_marts/service_level.py`](../../etl/etl/jobs/mart/core_marts/service_level.py) → `SERVICE_LEVEL_SQL`
 
 ```
 supply_continuity_pct = 100 × ชั่วโมงที่ DMA มีแรงดันเพียงพอ / ชั่วโมงทั้งหมด
@@ -145,7 +145,7 @@ connection_hours_lost = จำนวนรายใน DMA × ชั่วโม
 
 ## ระดับความสำคัญของสินทรัพย์ A / B / C 🔴
 
-[`etl/etl/jobs/insights.py:340`](../../etl/etl/jobs/insights.py#L340) → `CRITICALITY_WEIGHT`
+[`etl/etl/jobs/mart/insights/maintenance.py`](../../etl/etl/jobs/mart/insights/maintenance.py) → `CRITICALITY_WEIGHT`
 
 ```python
 CRITICALITY_WEIGHT = {"A": 1.0, "B": 0.75, "C": 0.5}
@@ -203,15 +203,15 @@ impact_weight = 0.7 + 0.3 * (connections / max_connections)
 
 | ค่า | ระดับ | อยู่ที่ |
 |---|---|---|
-| นิยาม MTBF | 🟢 | `marts.py` → `RELIABILITY_SQL` |
-| วิธีนับ uptime ด้วย `sum(dt_seconds)` | 🟢 | `marts.py` → `RELIABILITY_SQL` |
-| นิยาม MTTR | 🟢 | `marts.py` → `RELIABILITY_SQL` |
-| นิยาม availability | 🟢 | `marts.py` → `RELIABILITY_SQL` |
-| ความต่อเนื่องของการจ่ายน้ำ | 🟡 | `marts.py` → `SERVICE_LEVEL_SQL` |
+| นิยาม MTBF | 🟢 | `jobs/mart/core_marts/` → `RELIABILITY_SQL` |
+| วิธีนับ uptime ด้วย `sum(dt_seconds)` | 🟢 | `jobs/mart/core_marts/` → `RELIABILITY_SQL` |
+| นิยาม MTTR | 🟢 | `jobs/mart/core_marts/` → `RELIABILITY_SQL` |
+| นิยาม availability | 🟢 | `jobs/mart/core_marts/` → `RELIABILITY_SQL` |
+| ความต่อเนื่องของการจ่ายน้ำ | 🟡 | `jobs/mart/core_marts/` → `SERVICE_LEVEL_SQL` |
 | เกณฑ์แรงดันต่ำสุด 1.0–1.5 bar | 🟡 | `dim_dma.min_pressure_bar` |
-| ชั่วโมงรายที่เสียไป | 🟡 | `marts.py` → `ALARM_PARETO_SQL` |
-| น้ำหนักชั้น A/B/C = 1.0/0.75/0.5 | 🔴 | `insights.py:340` |
-| น้ำหนักผลกระทบ 0.7 + 0.3 | 🔴 | `insights.py:416` |
+| ชั่วโมงรายที่เสียไป | 🟡 | `jobs/mart/core_marts/` → `ALARM_PARETO_SQL` |
+| น้ำหนักชั้น A/B/C = 1.0/0.75/0.5 | 🔴 | `jobs/mart/insights/` |
+| น้ำหนักผลกระทบ 0.7 + 0.3 | 🔴 | `jobs/mart/insights/` |
 | ต้นทุนงานซ่อม | 🟡 (ค่าสมมติ) | `fact_work_order` |
 
 ## สิ่งที่ยังต้องไปตรวจ

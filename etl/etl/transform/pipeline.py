@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-from .logging_setup import get_logger
+from ..core.logging_setup import get_logger
 
 log = get_logger(__name__)
 

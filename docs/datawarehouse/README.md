@@ -95,7 +95,7 @@ raw   ──► stg   ──►   dw   ──►  mart
 ## job ที่เติมข้อมูลเข้า warehouse
 
 ลำดับใน [`etl/etl/jobs/__init__.py`](../../etl/etl/jobs/__init__.py) คือลำดับที่ข้อมูลไหลจริง
-ตารางเวลาอยู่ใน [`etl/etl/main.py`](../../etl/etl/main.py)
+ตารางเวลาอยู่ใน [`etl/etl/orchestration/scheduler.py`](../../etl/etl/orchestration/scheduler.py)
 
 | job | เขียนลง | ทุกกี่วินาที |
 |---|---|---|

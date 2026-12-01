@@ -51,7 +51,7 @@
 --
 -- เหตุผล: job โหลด fact ทุกตัวเลือกแถวด้วย `WHERE loaded_at > watermark`
 -- ไม่ใช่ `event_ts` (ตั้งใจ เพื่อให้ข้อความที่มาช้ายังถูกหยิบไป ดูคอมเมนต์
--- เหนือ FACT_PUMP_SQL ใน etl/etl/jobs/facts.py)
+-- เหนือ FACT_PUMP_SQL ใน etl/etl/jobs/dw/facts/pump.py)
 --
 -- chunk ที่บีบอัดแล้วไม่มีดัชนีเหลืออยู่ TimescaleDB ข้ามชุดข้อมูลได้เฉพาะจาก
 -- คอลัมน์ min/max ที่สร้างให้คอลัมน์ใน orderby เท่านั้น ถ้า loaded_at ไม่อยู่ใน
